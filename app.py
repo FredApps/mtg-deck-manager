@@ -23,7 +23,7 @@ import time
 import traceback
 import urllib.parse
 
-VERSION = "1.21.0"  # 1.21.0: Forge ohne eigene Skripte (Deckordner aus Forge-Profil oder APPDATA, Java 17+ aus JAVA_HOME/PATH). 1.20.0: Format Brawl (100 Karten, Kommandeur, Forge-.dck mit [Commander]). 1.19.0: Forge-Integration (Nach Forge als .dck, KI-Testspiele gegen Meta-Decks per forge sim). 1.18.0: Naechste beste Wildcard (Planen), Starthand-Simulation (1000 Haende), Papier-Einkaufsliste, Mehr-Menue am Handy, ruhige Preise, Farbband statt Standardbild. 1.17.0: Fable-Pruefung: Deck-Vergleich (null, gemischte Formate), Papier-Farben/Legalitaet bei fehlenden Daten, Matches einzeln aendern/loeschen, Handy-Kopf, Stale-Warnung, Fusszeile je Modus, tests.ps1 baut nicht mehr in spielweise.html. 1.16.0: Frontend schlank (Aktionsleiste, Unterreiter, Planen-Menue), Backend schlank (sync.py), Warteschlange 64. 1.15.0: Spielweise per Claude-Agent (Knopf). 1.14.0: Legal machen, Deck-IDs ohne Format. 1.13.1: Audit-Fixes (Explorer allowedTitleIds, leere Decks, Sync-Sperre, Papierkorb). 1.13.0: Decks anderer Spieler (Arena-Vorlagen) ein-/ausblenden. 1.12.0: Decks aus Arena holen. 1.11.0: Neues Deck in zwei Schritten, Deck loeschen mit Papierkorb. 1.10.0: Sync von mehreren PCs (pcs.json), Arena-Installation je PC per Registry/Steam. 1.9.3: Deck erzeugen, Frontend-Mix. 1.9.2: Mana-Rechner, Auswertung, Deck-Vergleich; Alchemy-Filter. 1.9.1: auf go holt die Quelle "go" die Sammlung lokal statt per ssh; Edge-Suche auch unter EdgeCore
+VERSION = "1.22.0"  # 1.22.0: Deckbilder von Scryfall mit Kuenstlername. 1.21.0: Forge ohne eigene Skripte (Deckordner aus Forge-Profil oder APPDATA, Java 17+ aus JAVA_HOME/PATH). 1.20.0: Format Brawl (100 Karten, Kommandeur, Forge-.dck mit [Commander]). 1.19.0: Forge-Integration (Nach Forge als .dck, KI-Testspiele gegen Meta-Decks per forge sim). 1.18.0: Naechste beste Wildcard (Planen), Starthand-Simulation (1000 Haende), Papier-Einkaufsliste, Mehr-Menue am Handy, ruhige Preise, Farbband statt Standardbild. 1.17.0: Fable-Pruefung: Deck-Vergleich (null, gemischte Formate), Papier-Farben/Legalitaet bei fehlenden Daten, Matches einzeln aendern/loeschen, Handy-Kopf, Stale-Warnung, Fusszeile je Modus, tests.ps1 baut nicht mehr in spielweise.html. 1.16.0: Frontend schlank (Aktionsleiste, Unterreiter, Planen-Menue), Backend schlank (sync.py), Warteschlange 64. 1.15.0: Spielweise per Claude-Agent (Knopf). 1.14.0: Legal machen, Deck-IDs ohne Format. 1.13.1: Audit-Fixes (Explorer allowedTitleIds, leere Decks, Sync-Sperre, Papierkorb). 1.13.0: Decks anderer Spieler (Arena-Vorlagen) ein-/ausblenden. 1.12.0: Decks aus Arena holen. 1.11.0: Neues Deck in zwei Schritten, Deck loeschen mit Papierkorb. 1.10.0: Sync von mehreren PCs (pcs.json), Arena-Installation je PC per Registry/Steam. 1.9.3: Deck erzeugen, Frontend-Mix. 1.9.2: Mana-Rechner, Auswertung, Deck-Vergleich; Alchemy-Filter. 1.9.1: auf go holt die Quelle "go" die Sammlung lokal statt per ssh; Edge-Suche auch unter EdgeCore
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 47846
 # Bilder/Konfiguration aus assets\ (assets.js); nur einfache Namen, keine "..", feste Dateitypen
@@ -391,10 +391,10 @@ def _selbsttest_routen():
     for boese in ("/ui/../x.js", "/ui/X.JS", "/ui/x.JS", "/ui/a/b.js", "/ui/x.py", "/ui/.js", "/ui/x.js\n"):
         assert not rt.UI.fullmatch(boese), boese  # noqa: S101
     uid = "12345678-1234-1234-1234-123456789abc"
-    for gut in (f"/bild/{uid}.jpg", f"/bild/{uid}-b.jpg"):
+    for gut in (f"/bild/{uid}.jpg", f"/bild/{uid}-b.jpg", f"/bild/{uid}-art.webp"):
         assert rt.BILD.fullmatch(gut), gut  # noqa: S101
     schlecht = (f"/bild/{uid.upper()}.jpg", f"/bild/../{uid}.jpg", f"/bild/{uid}.png", f"/bild/{uid}.jpg\n")
-    for boese in (*schlecht, f"/bild/{uid}-c.jpg", "/bild/x.jpg", f"/bild/a/{uid}.jpg", f"/bild/{uid}.JPG"):
+    for boese in (*schlecht, f"/bild/{uid}-c.jpg", f"/bild/{uid}.webp", "/bild/x.jpg", f"/bild/a/{uid}.jpg", f"/bild/{uid}.JPG"):
         assert not rt.BILD.fullmatch(boese), boese  # noqa: S101
     assert rt.statisch("/nix") is None  # noqa: S101
 

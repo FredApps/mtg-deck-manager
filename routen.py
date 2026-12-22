@@ -2,7 +2,7 @@
 DE: Host/Origin-Pruefung, 64-KB-Grenze und Asset-Route bleiben in app.py. Validierung hier, Logik in den Modulen.
     Fachmodule mit eigenen Routen (GET/POST-Tabellen) werden unten eingesammelt: routen_deck, manarechner, auswertung,
     deckvergleich, deckloeschen, routen_arenadecks, budget, papiersammlung,
-    forge. Der Selbsttest der Routen steht in app.py (selbsttest).
+    forge, deckbild. Der Selbsttest der Routen steht in app.py (selbsttest).
 EN: Route tables; app.py keeps the transport checks. bind() hands over the app module (no circular import).
 Aufruf / usage: import routen; routen.bind(app); code, body = routen.GET["/api/status"]({})
 """
@@ -17,6 +17,7 @@ from pathlib import Path
 import auswertung
 import budget
 import deckbau
+import deckbild
 import deckloeschen
 import deckvergleich
 import ergebnisse
@@ -47,7 +48,7 @@ V_RE = re.compile(r"\d{8}-\d{6}")
 M_RE = re.compile(r"[0-9a-f]{16}")
 MODI = ("arena", "papier")
 PAPIERFORMATE = tuple(papierregeln.FORMATE)
-BILD = re.compile(r"/bild/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:-b)?\.jpg)")
+BILD = re.compile(r"/bild/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:(?:-b)?\.jpg|-art\.webp))")
 _plock = threading.Lock()  # Preis-Aktualisierung: nur ein Lauf
 _swlock = threading.Lock()  # Spielweise erzeugen: nur ein Claude-Aufruf zur selben Zeit
 
@@ -86,7 +87,8 @@ def statisch(pfad: str):
     m = BILD.fullmatch(pfad)
     if m:
         p = HIER / "out" / "bilder" / m.group(1)
-        return (200, p.read_bytes(), "image/jpeg", True) if p.is_file() else fehlt
+        typ = "image/webp" if p.suffix == ".webp" else "image/jpeg"
+        return (200, p.read_bytes(), typ, True) if p.is_file() else fehlt
     return None
 
 
@@ -498,6 +500,7 @@ for _m in (
     budget,
     papiersammlung,
     forge,
+    deckbild,
 ):
     GET.update(_m.GET)
     POST.update(_m.POST)

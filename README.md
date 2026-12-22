@@ -43,7 +43,7 @@ The export updates the counts in `anchors.json` after each run. It needs a colle
 
 - Your decks, collection, results and notes stay in the project folder. `.gitignore` keeps them out of Git.
 - Match import stores no player names or account IDs; match IDs are hashed.
-- The program contacts `api.scryfall.com` for card data and prices.
+- The program contacts `api.scryfall.com` for card data and prices, and `cards.scryfall.io` for deck images.
 - The play guide button sends format, deck name and card list to Claude through your own Claude Code login.
 - An optional `pcs.json` syncs from other PCs over SSH. The format is described in `pcs.py`.
 
@@ -56,7 +56,7 @@ The export updates the counts in `anchors.json` after each run. It needs a colle
   ```
 
   "To Forge" saves the deck as `DM-<name>.dck` in Forge's deck folder; Standard, Commander and Brawl decks go to the matching subfolder. Restart Forge if the deck does not show up. The app reads your `forge.profile.properties` and otherwise uses `%APPDATA%\Forge\decks`. AI test games need Java 17 or newer in `JAVA_HOME` or PATH and work for 60-card decks; a `forge-sim.cmd` of your own in the Forge folder takes precedence. Tested with Forge 2.0.16.
-- **Images:** the repository has no card art, logos or mana symbols. Add your own in `assets/assets.js`.
+- **Images:** the repository has no card art, logos or mana symbols. When you open a deck, the app loads one card illustration from Scryfall, names the artist next to it and keeps it in `out/bilder`. For this, Scryfall receives the names of cards it has no data for yet. Your own image in `assets/assets.js` replaces it.
 
 ## Tests
 
@@ -112,14 +112,14 @@ Der Export aktualisiert die Anzahlen in `anchors.json` nach jedem Lauf. Er brauc
 
 - Decks, Sammlung, Ergebnisse und Notizen bleiben im Projektordner. `.gitignore` hält sie aus Git heraus.
 - Der Match-Import speichert keine Spielernamen oder Konto-IDs; Match-IDs werden gehasht.
-- Das Programm fragt `api.scryfall.com` (Kartendaten, Preise) ab.
+- Das Programm fragt `api.scryfall.com` (Kartendaten, Preise) und `cards.scryfall.io` (Deckbilder) ab.
 - Der Knopf für Spielanleitungen schickt Format, Deckname und Kartenliste über deinen eigenen Claude-Code-Zugang an Claude.
 - Mit einer `pcs.json` holst du auf Wunsch Daten von anderen PCs per SSH. Das Format steht in `pcs.py`.
 
 ### Optionale Teile
 
 - **Forge:** Umgebungsvariable `MTG_FORGE_DIR` auf deinen Forge-Ordner setzen (Befehl siehe oben), dann den Deck-Manager neu starten. „Nach Forge“ speichert das Deck als `DM-<Name>.dck` im Deckordner von Forge; Standard-, Commander- und Brawl-Decks landen im passenden Unterordner. Starte Forge neu, falls das Deck nicht erscheint. Die App liest deine `forge.profile.properties` und nimmt sonst `%APPDATA%\Forge\decks`. KI-Testspiele brauchen Java 17 oder neuer in `JAVA_HOME` oder PATH und laufen mit 60-Karten-Decks; eine eigene `forge-sim.cmd` im Forge-Ordner hat Vorrang. Getestet mit Forge 2.0.16.
-- **Bilder:** Das Repository enthält keine Kartenbilder, Logos oder Mana-Symbole. Eigene Bilder trägst du in `assets/assets.js` ein.
+- **Bilder:** Das Repository enthält keine Kartenbilder, Logos oder Mana-Symbole. Öffnest du ein Deck, lädt die App eine Kartenillustration von Scryfall, nennt daneben den Künstler und speichert sie in `out/bilder`. Dafür erhält Scryfall die Namen der Karten, zu denen noch Daten fehlen. Ein eigenes Bild in `assets/assets.js` ersetzt sie.
 
 ### Tests
 
@@ -136,7 +136,7 @@ Aufruf siehe oben. Einzelne Prüfungen in `test_meta.py` und `test_rotplan.py` b
 ## Credits and legal
 
 - Collection export inspired by [NthPhantom10/MTGA-collection-exporter](https://github.com/NthPhantom10/MTGA-collection-exporter) (MIT), own code.
-- Card data and prices: [Scryfall](https://scryfall.com). This project is not produced or endorsed by Scryfall.
+- Card data, prices and card illustrations: [Scryfall](https://scryfall.com). This project is not produced or endorsed by Scryfall.
 - Interface design after Damir Sokolovsky (unslop, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - Icons adapted from [Lucide](https://lucide.dev) and Feather; license text in [THIRD-PARTY.md](THIRD-PARTY.md).
 - Code: Copyright (C) 2026 Glazzy95, [GPL-3.0-or-later](LICENSE). You may use, change and share it; if you distribute a changed version, its source must stay open under the same license. The license does not cover card names, card texts or other material of Wizards of the Coast.

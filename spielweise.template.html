@@ -145,6 +145,10 @@ h2.dname{font:500 32px/40px var(--d);color:var(--text);margin:0}
 :root{--ease:cubic-bezier(.2,.7,.2,1);--hg-op:.22;--hg-h:380px;--art-op:.9}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hg-op:.42;--art-op:.8}}
 img.weg{display:none}
+/* Scryfall-Deckbild: Regeln der Quelle verbieten Verzerren und Umfaerben, darum ohne Maske, Deckkraft und Text darauf */
+.dhead .dart.sf{width:auto;max-width:38%;opacity:1;-webkit-mask-image:none;mask-image:none}
+.dcred{font:400 12px/16px var(--d)}
+@media (max-width:900px){.dhead .dart.sf{width:calc(100% + 32px);max-width:none}}
 .mana{display:inline-block;width:16px;height:16px;vertical-align:-3px}
 .rail button:has(.rt){display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center}
 .rail .rn,.rail .rm{grid-column:2}
@@ -170,6 +174,7 @@ img.weg{display:none}
 #out.neu>:nth-child(2){animation-delay:50ms}#out.neu>:nth-child(3){animation-delay:100ms}
 #out.neu>:nth-child(4){animation-delay:150ms}#out.neu>:nth-child(n+5){animation-delay:200ms}
 #out.neu .dart{animation:artIn .9s var(--ease) both}
+#out.neu .dart.sf{animation:none}
 section:not([hidden]){animation:ein .2s ease both}
 details[open]>:not(summary){animation:auf .2s var(--ease) both}
 @media (max-width:900px){
@@ -781,6 +786,16 @@ let zeigeFremd=false;try{zeigeFremd=localStorage.getItem("dm-fremd")==="1"}catch
 if(FREMD&&!zeigeFremd){DATA.splice(0,DATA.length,...DATA.filter(d=>!d.fremd));if(INFO.plan_eigen)INFO.plan=INFO.plan_eigen}
 const fremdUm=()=>{try{localStorage.setItem("dm-fremd",zeigeFremd?"0":"1")}catch(e){}location.reload()};
 // aktuelles Deck je Modus: eigener Index, eigener sessionStorage-Schluessel (deck Arena, deckP Papier)
+// Deckbild von Scryfall, wenn kein eigenes eingetragen ist; Kuenstler und Copyright stehen immer daneben (Pflicht)
+const sfBild=new Map();
+const sfHolen=async d=>{const k=d.modus+":"+d.id;
+  if(!sfBild.has(k))sfBild.set(k,apiFetch("/api/deckbild?modus="+encodeURIComponent(d.modus)+"&deck="+encodeURIComponent(d.id)));
+  let r;try{r=await sfBild.get(k)}catch(e){r={}}
+  if(!r.bild)sfBild.delete(k);  // offline: beim naechsten Zeichnen neu versuchen
+  const band=document.querySelector("#out .dart.dfarb"),t=document.querySelector("#out .dtxt>div");
+  if(!band||!t||LIST()[cur]!==d||!/^\/bild\/[0-9a-f-]+-art\.webp$/.test(r.bild||""))return;
+  const e=mk("img",{class:"dart sf",alt:r.karte,decoding:"async"}),c=mk("p",{class:"dcred"},(lang==="de"?"Bild: ":"Art: ")+r.karte+", "+r.kuenstler+". © Wizards of the Coast");
+  e.onload=()=>{if(band.isConnected){band.replaceWith(e);t.append(c)}};e.src=r.bild};
 const LIST=()=>modus==="papier"?PAPIER:DATA;
 const ssKey=m=>m==="papier"?"deckP":"deck";
 // letztes Deck: localStorage (bleibt nach Fensterneustart), einmaliger Rueckfall auf sessionStorage; Schreiben immer in beide
@@ -1003,6 +1018,7 @@ function render(){
   <div class="dpslots"></div>
   <details class="card code"><summary><span><h2>${pap?u.list:u.imp}</h2><span class="hint">${pap?l.txthintP:l.txthint}</span></span>${ico("chev")}</summary><pre id="code">${esc(pap?plainText(d):d.code)}</pre></details>
   </div>${REITER.slice(1).map(([k])=>`<div class="dpane" id="dp-${k}" role="tabpanel" aria-labelledby="dt-${k}"></div>`).join("")}</div>`;
+  if(APP&&!eigenArt(d))sfHolen(d);
   // Einhaenge aus ui\*.js; ein Fehler darin darf die Seite nicht stoppen
   const sicher=(n,f)=>{try{return f()}catch(e){console.error("DM",n,e)}};
   const mt=$("out").querySelector(".meta");

@@ -23,7 +23,7 @@ import papierregeln  # noqa: E402
 
 VERSION = "1.1.3"
 API = "https://api.scryfall.com"
-UA = "MTGDeckManager/1.8.2"
+UA = "MTGDeckManager/1.22.0"
 PAUSE = 0.1  # Scryfall: mindestens 100 ms zwischen Anfragen
 PAUSE_SUCHE = 0.5  # /cards/search und /cards/collection: sonst 429
 TIMEOUT = 20
