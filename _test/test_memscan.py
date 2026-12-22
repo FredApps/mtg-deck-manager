@@ -47,6 +47,22 @@ class T(unittest.TestCase):
     def test_leer(self):
         self.assertIsNone(self.suche(bytes(100_000)))
 
+    def test_speicherfehler_ueberspringt_bereich(self):
+        """MemoryError beim Lesen eines grossen Bereichs: er wird uebersprungen, die Suche laeuft in den anderen weiter."""
+        speicher = bytes(200_000) + liste(5000) + bytes(200_000)
+
+        def lesen(_h, addr, _size):
+            if addr == 0:
+                raise MemoryError
+            return speicher
+
+        with (
+            mock.patch.object(memscan, "find_pid", os.getpid),
+            mock.patch.object(memscan, "_regions", lambda _h: [(0, 3 << 30), (1 << 32, len(speicher))]),
+            mock.patch.object(memscan, "_read", lesen),
+        ):
+            self.assertEqual(len(memscan.scan(ANKER, BEKANNT)), 5000)
+
     def test_arena_zu(self):
         """tasklist meldet auf deutschem Windows "ausgeführt" in OEM-Kodierung: kein Absturz, sondern None."""
         echt = subprocess.run

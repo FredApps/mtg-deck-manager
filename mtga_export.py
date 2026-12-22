@@ -118,7 +118,10 @@ def find_collection(text):
             continue
         pay = obj.get("payload", obj) if isinstance(obj, dict) else None
         if isinstance(pay, dict) and pay and all(str(k).isdigit() for k in pay):
-            last = {int(k): int(v) for k, v in pay.items()}
+            try:
+                last = {int(k): int(v) for k, v in pay.items()}
+            except (TypeError, ValueError, OverflowError):  # null, Text oder Infinity als Anzahl: Block uebergehen
+                continue
     return last
 
 

@@ -242,6 +242,24 @@ class Matches(unittest.TestCase):
         self.assertEqual(ergebnisse.OFFEN.read_text(encoding="utf-8"), kaputt)
         self.assertFalse(ergebnisse.DATEI.exists())
 
+    def test_offen_kein_objekt_meldet_fehler(self):
+        """Gueltiges JSON ohne Objekt (z. B. [] oder null von Hand): fehler, Datei bleibt, nichts geschrieben."""
+        for kein in ("[]", "null"):
+            ergebnisse.OFFEN.write_text(kein, encoding="utf-8")
+            r = matches.einlesen_lokal()
+            self.assertEqual(r.get("fehler"), "ValueError")
+            self.assertEqual(ergebnisse.OFFEN.read_text(encoding="utf-8"), kein)
+        self.assertFalse(ergebnisse.DATEI.exists())
+
+    def test_tiefe_verschachtelung_stoppt_nicht(self):
+        """Eine Zeile mit zu tiefer Verschachtelung (RecursionError) wird uebersprungen; Matches danach bleiben erhalten."""
+        log = self.w / "log" / "Player.log"
+        voll = log.read_text(encoding="utf-8")
+        log.write_text('{"x":' + "[" * 5000 + "]" * 5000 + "}\n" + voll, encoding="utf-8")
+        r = matches.einlesen_lokal()
+        self.assertNotIn("fehler", r)
+        self.assertEqual((r["neu"], r["zugeordnet"], r["offen"], r["remis"]), (4, 2, 2, 1))
+
     def test_halbe_matchzeile(self):
         """F14: Matchende in zwei Schreibvorgaengen (Teil 2 laenger als der Rand) wird gefunden."""
         log = self.w / "log" / "Player.log"

@@ -188,6 +188,17 @@ class Lesen(Basis):
         self.log(hook({"a": inhalt(MAIN60), "b": inhalt(MAIN60)}, n))
         self.assertEqual(sorted(self.namen()), ["Precon_July_B", "Zeile zwei Tab"])
 
+    def test_kaputtes_datum_bricht_liste_nicht(self):
+        """Ueberlange Ziffernfolge, JSON-Infinity, NaN und hochgestellte Ziffer als Datum: kein Datum, andere Decks bleiben."""
+        for v in ("9" * 5000, "\u00b2", float("inf"), float("-inf"), float("nan")):
+            self.assertIsNone(arenadecks._datum(v), repr(v)[:20])
+        n = {"x": summary("x", "Kaputt", gespielt="9" * 5000, geaendert=float("inf")), "y": summary("y", "Gut")}
+        self.log(hook({"x": inhalt(MAIN60), "y": inhalt(MAIN60)}, n))
+        r = {d["name"]: d for d in arenadecks.liste(HEUTE)}
+        self.assertEqual(set(r), {"Kaputt", "Gut"})
+        self.assertEqual(r["Kaputt"]["zuletzt"], "")
+        self.assertEqual(r["Gut"]["zuletzt"], (HEUTE - datetime.timedelta(days=5)).isoformat())
+
 
 class Vorauswahl(Basis):
     def test_regel_format_90_tage_40_karten(self):

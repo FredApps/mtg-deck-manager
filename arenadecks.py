@@ -13,6 +13,7 @@ import datetime
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import sqlite3
@@ -174,7 +175,7 @@ def _datum(v):
             j, mo, t = map(int, m.groups())
         elif m := re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", s):
             mo, t, j = map(int, m.groups())
-        elif s.isdigit():
+        elif s.isdecimal() and len(s) <= 19:  # laenger: kein Zeitstempel; int() waere bei sehr langen Zahlen ein Fehler
             n = int(s)
         else:
             return None
@@ -183,6 +184,8 @@ def _datum(v):
                 return datetime.date(j, mo, t)
             except ValueError:
                 return None
+    elif isinstance(v, float) and not math.isfinite(v):  # JSON Infinity / NaN: kein Datum
+        return None
     elif isinstance(v, int | float) and not isinstance(v, bool):
         n = int(v)
     if n is None:

@@ -144,6 +144,18 @@ class Besitz(unittest.TestCase):
             self.assertEqual((rc, csv_da, json.loads(ank)), (0, True, leer))
 
 
+class Sammlungslog(unittest.TestCase):
+    def test_kaputter_inventarblock(self):
+        """Block mit null oder Infinity als Anzahl bricht die Suche nicht ab; der letzte gueltige Block gilt."""
+        gut = 'PlayerInventory.GetPlayerCards {"payload":{"1":2}}\n'
+        for kaputt in (
+            'PlayerInventory.GetPlayerCards {"payload":{"1":null}}\n',
+            'PlayerInventory.GetPlayerCards {"payload":{"1":Infinity}}\n',
+        ):
+            self.assertEqual(mtga_export.find_collection(gut + kaputt), {1: 2})
+            self.assertEqual(mtga_export.find_collection(kaputt + gut), {1: 2})
+
+
 def logging_close():
     import logging
 
