@@ -28,6 +28,25 @@ FARBE = {"Gruen Karte": "G", "Blau-Gruen Karte": "U", "Gruen Karte 2": "G"} | {
 GEHEIM = ("TESTNAME_XYZ", "TESTUSERID_123", "TESTGEGNER_ABC", "TESTUSERID_999")
 
 
+def _deckdatei(fmt: str, karten: dict) -> str:
+    return f"# Format: {fmt}\nDeck\n" + "".join(f"{n} {k}\n" for k, n in karten.items())
+
+
+def _match(m: str, eigen: dict) -> dict:
+    """Die Felder eines Matches, die matches._verarbeiten braucht."""
+    return {
+        "m": m,
+        "zeit": "2026-12-02T10:00:00",
+        "ev": "Brawl",
+        "bo": 1,
+        "erg": "S",
+        "sp": "1-0",
+        "eigen": eigen,
+        "g_karten": [],
+        "g_farben": "",
+    }
+
+
 class Sammler(logging.Handler):
     def __init__(self):
         super().__init__()
@@ -136,6 +155,27 @@ class Matches(unittest.TestCase):
         self.assertEqual(liste[-1][2]["g"], "farben:UG")
         self.assertEqual(ergebnisse.siegquote("Fake-Rot")["gesamt"], [2, 3])
         self.assertEqual(matches.einlesen_lokal()["neu"], 0)  # verworfenes kommt nicht wieder
+
+    def test_brawl_100_karten_nicht_auto(self):
+        """Brawl (100 Karten): 51 gemeinsame Karten sind 51 %, kein Auto-Zuordnen zum Geschwisterdeck."""
+        gespielt = {f"Brawl Karte {i:02d}": 1 for i in range(100)}  # gespieltes Deck liegt nicht in decks/
+        geteilt = {f"Brawl Karte {i:02d}": 1 for i in range(51)}
+        fremd = {f"Brawl Fremd {i:02d}": 1 for i in range(49)}
+        (self.w / "decks" / "Brawl-X.txt").write_text(_deckdatei("Brawl", geteilt | fremd), encoding="utf-8")
+        r = matches._verarbeiten([_match("d" * 16, gespielt)])
+        self.assertEqual((r["neu"], r["zugeordnet"], r["offen"]), (1, 0, 1))
+        o = matches.offen()["offen"][0]
+        self.assertEqual((o["aehnlich"], o["deck_vorschlag"]), (0.51, None))
+
+    def test_60_karten_unveraendert(self):
+        """60er-Deck mit 51 gemeinsamen Karten sind 85 %: wie bisher zugeordnet."""
+        gespielt = {f"Kurz Karte {i:02d}": 1 for i in range(60)}
+        geteilt = {f"Kurz Karte {i:02d}": 1 for i in range(51)}
+        fremd = {f"Kurz Fremd {i:02d}": 1 for i in range(9)}
+        (self.w / "decks" / "Kurz-X.txt").write_text(_deckdatei("Standard", geteilt | fremd), encoding="utf-8")
+        r = matches._verarbeiten([_match("e" * 16, gespielt)])
+        self.assertEqual((r["neu"], r["zugeordnet"], r["offen"]), (1, 1, 0))
+        self.assertEqual(list(ergebnisse.lesen()), ["Kurz-X"])
 
     def test_roh_und_datei(self):
         sys.argv, alt = ["matches.py", "--roh"], sys.argv

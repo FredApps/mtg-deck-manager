@@ -214,10 +214,11 @@ def _meta_karten() -> dict:
 
 
 def _deck_wahl(eigen: dict, decks: dict) -> tuple[str | None, float]:
-    """Beste Ueberlappung SUMME min(n)/60 gegen decks\\*.txt."""
+    """Beste Ueberlappung SUMME min(n)/max(60, Groesse des gespielten Decks) gegen decks\\*.txt."""
+    nenner = max(60, sum(eigen.values()))  # Brawl hat 100 Karten, 60er-Decks bleiben bei 60
     best, score = None, 0.0
     for did, main in decks.items():
-        s = sum(min(n, eigen.get(k, 0)) for k, n in main.items()) / 60
+        s = sum(min(n, eigen.get(k, 0)) for k, n in main.items()) / nenner
         if s > score:
             best, score = did, s
     return best, round(score, 3)
