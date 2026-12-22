@@ -115,5 +115,16 @@ class Rot(unittest.TestCase):
             self.assertIn(d["status"], ("ok", "geschwaecht", "kaputt"))
 
 
+class Quellen(unittest.TestCase):
+    def test_readme_nennt_quellen(self):
+        """README-Credits nennen die Quellen von rotation.json und pack_regeln.json."""
+        readme = (HERE.parent / "README.md").read_text(encoding="utf-8")
+        rot = json.loads((HERE.parent / "rotation.json").read_text(encoding="utf-8"))
+        pack = json.loads((HERE.parent / "pack_regeln.json").read_text(encoding="utf-8"))
+        self.assertIn("Draftsim", rot["quelle"])
+        self.assertIn("Draftsim", readme)
+        self.assertIn(pack["quelle"], readme)
+
+
 if __name__ == "__main__":
     unittest.main()

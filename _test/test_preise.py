@@ -251,5 +251,16 @@ class Preise(unittest.TestCase):
         self.assertEqual(preise.standard(), {"stand": None, "karten": {}})
 
 
+class Doku(unittest.TestCase):
+    """README (DE und EN): der Preisabruf schickt Kartennamen an api.scryfall.com; das muss dort stehen."""
+
+    def test_readme_nennt_preisabruf(self):
+        zeilen = (HERE.parent / "README.md").read_text(encoding="utf-8").splitlines()
+        for marker, wort in (("stay in the project folder", "names"), ("bleiben im Projektordner", "Namen")):
+            zeile = next(z for z in zeilen if marker in z)
+            self.assertIn("api.scryfall.com", zeile, marker)
+            self.assertIn(wort, zeile, marker)
+
+
 if __name__ == "__main__":
     unittest.main()

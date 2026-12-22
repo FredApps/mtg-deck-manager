@@ -56,6 +56,16 @@ class T(unittest.TestCase):
         ):
             self.assertIsNone(memscan.find_pid())
 
+    def test_arena_gefunden(self):
+        """Positiv: tasklist-Zeile mit PID wird gefunden, auch nach einer Meldung mit fremdem OEM-Byte."""
+        echt = subprocess.run
+        roh = b'INFORMATION: ausgef\x81hrt\r\n"MTGA.exe","12345","Konsole","1","500.000 K"\r\n'
+        code = f"import sys; sys.stdout.buffer.write({roh!r})"
+        with mock.patch.object(
+            memscan.subprocess, "run", lambda _c, **k: echt([sys.executable, "-c", code], check=False, **k)
+        ):
+            self.assertEqual(memscan.find_pid(), 12345)
+
 
 if __name__ == "__main__":
     unittest.main()

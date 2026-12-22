@@ -3,15 +3,18 @@ Start: python -I _test\test_routen.py
 """
 
 import http.client
+import io
 import json
 import sys
 import tempfile
 import threading
+import types
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app  # noqa: E402
+import budget  # noqa: E402
 import ergebnisse  # noqa: E402
 import routen  # noqa: E402
 import sync as sammlungsliste  # noqa: E402  Backend-Umbau: Sammlungsliste aus sammlungsliste.py
@@ -124,8 +127,15 @@ class Routen(unittest.TestCase):
             matches.einlesen_lokal = alt
 
     def test_analyse_papier(self):
-        code, raw = self.req("POST", "/api/analyse", {"text": "4 Island", "modus": "papier", "budget_eur": 50})
-        self.assertIn(code, (200, 503), raw[:80])  # 503 nur wenn Kartenlisten fehlen
+        """budget.analyse wird ersetzt, damit kein Kartenlisten-Fixture noetig ist: 200 mit dem Ergebnis."""
+        alt = budget.analyse
+        budget.analyse = lambda *a, **k: {"gesamt": 4.0, "zeilen": []}
+        try:
+            code, raw = self.req("POST", "/api/analyse", {"text": "4 Island", "modus": "papier", "budget_eur": 50})
+        finally:
+            budget.analyse = alt
+        self.assertEqual(code, 200, raw[:80])
+        self.assertEqual(json.loads(raw), {"gesamt": 4.0, "zeilen": []})
         self.assertEqual(
             self.req("POST", "/api/analyse", {"text": "4 Island", "modus": "papier", "budget_eur": True})[0], 400
         )
@@ -197,6 +207,24 @@ class Routen(unittest.TestCase):
         self.assertEqual(self.req("POST", "/api/papier", {}, origin=None)[0], 403)
         self.assertEqual(self.req("POST", "/api/papier", {}, origin="http://evil.com")[0], 403)
         self.assertEqual(self.req("POST", "/api/nix", {})[0], 404)
+
+    def test_transport_post_host_origin(self):
+        """POST prueft Host und Origin: localhost ist erlaubt, null und leerer Host nicht."""
+        self.assertEqual(self.req("POST", "/api/papier", {}, host="evil.com")[0], 403)
+        self.assertEqual(self.req("POST", "/api/papier", {}, host="")[0], 403)
+        self.assertEqual(self.req("POST", "/api/papier", {}, origin="null")[0], 403)
+        lokal = f"localhost:{app.PORT}"
+        self.assertEqual(self.req("POST", "/api/nix", {}, host=lokal, origin=f"http://{lokal}")[0], 404)
+
+    def test_body_grenze(self):
+        """_body liest bis 64 KB; groessere Koerper zaehlen als {}, ohne sie zu lesen."""
+        roh = b'{"text":"x"}'
+
+        def lesen(n):
+            return app.H._body(types.SimpleNamespace(headers={"Content-Length": str(n)}, rfile=io.BytesIO(roh)))
+
+        self.assertEqual(lesen(len(roh)), {"text": "x"})
+        self.assertEqual(lesen(65537), {})
 
 
 class KaputteDatei(unittest.TestCase):

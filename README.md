@@ -41,11 +41,11 @@ The export updates the counts in `anchors.json` after each run. It needs a colle
 
 ## Data and network
 
-- Your decks, collection, results and notes stay in the project folder. `.gitignore` keeps them out of Git.
+- Your decks, collection, results and notes stay in the project folder. `.gitignore` keeps them out of Git. The price refresh is the exception: it sends card names to `api.scryfall.com`, namely the names of your deck and paper-collection cards that are not in the Standard list, and all names of your paper decks.
 - Match import stores no player names or account IDs; match IDs are hashed.
 - The program contacts `api.scryfall.com` for card data and prices, and `cards.scryfall.io` for deck images.
 - The play guide button sends format, deck name and card list to Claude through your own Claude Code login.
-- An optional `pcs.json` syncs from other PCs over SSH. The format is described in `pcs.py`.
+- An optional `pcs.json` syncs from other PCs over SSH. The format is described in `pcs.py`. A sync copies `mtga_export.py`, `memscan.py`, `anchors.json`, `matches.py`, `logpos.py` and `papierregeln.py` to the other PC with scp. `anchors.json` lists your own cards with their counts, so that data leaves this PC; the other PC sends back the collection and an updated `anchors.json`.
 
 ## Optional parts
 
@@ -110,11 +110,11 @@ Der Export aktualisiert die Anzahlen in `anchors.json` nach jedem Lauf. Er brauc
 
 ### Daten und Netz
 
-- Decks, Sammlung, Ergebnisse und Notizen bleiben im Projektordner. `.gitignore` hält sie aus Git heraus.
+- Decks, Sammlung, Ergebnisse und Notizen bleiben im Projektordner. `.gitignore` hält sie aus Git heraus. Ausnahme ist der Preisabruf: Er schickt Kartennamen an `api.scryfall.com`, nämlich die Namen deiner Deck- und Papier-Sammlungskarten, die nicht in der Standard-Liste stehen, und alle Namen deiner Papier-Decks.
 - Der Match-Import speichert keine Spielernamen oder Konto-IDs; Match-IDs werden gehasht.
 - Das Programm fragt `api.scryfall.com` (Kartendaten, Preise) und `cards.scryfall.io` (Deckbilder) ab.
 - Der Knopf für Spielanleitungen schickt Format, Deckname und Kartenliste über deinen eigenen Claude-Code-Zugang an Claude.
-- Mit einer `pcs.json` holst du auf Wunsch Daten von anderen PCs per SSH. Das Format steht in `pcs.py`.
+- Mit einer `pcs.json` holst du auf Wunsch Daten von anderen PCs per SSH. Das Format steht in `pcs.py`. Ein Sync kopiert `mtga_export.py`, `memscan.py`, `anchors.json`, `matches.py`, `logpos.py` und `papierregeln.py` per scp auf den anderen PC. `anchors.json` enthält deine eigenen Karten mit Anzahl; diese Daten verlassen also deinen PC. Zurück kommen die Sammlung und eine aktualisierte `anchors.json`.
 
 ### Optionale Teile
 
@@ -137,6 +137,7 @@ Aufruf siehe oben. Einzelne Prüfungen in `test_meta.py` und `test_rotplan.py` b
 
 - Collection export inspired by [NthPhantom10/MTGA-collection-exporter](https://github.com/NthPhantom10/MTGA-collection-exporter) (MIT), own code.
 - Card data, prices and card illustrations: [Scryfall](https://scryfall.com). This project is not produced or endorsed by Scryfall.
+- Rotation sets and timing: "Draftsim Standard-Rotation" (as of 27.06.2026) and Wizards of the Coast. Drop-rate estimates use the [Wizards of the Coast drop-rate page](https://magic.wizards.com/en/mtgarena/drop-rates).
 - Interface design after Damir Sokolovsky (unslop, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - Icons adapted from [Lucide](https://lucide.dev) and Feather; license text in [THIRD-PARTY.md](THIRD-PARTY.md).
 - Code: Copyright (C) 2026 Glazzy95, [GPL-3.0-or-later](LICENSE). You may use, change and share it; if you distribute a changed version, its source must stay open under the same license. The license does not cover card names, card texts or other material of Wizards of the Coast.

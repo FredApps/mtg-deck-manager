@@ -168,5 +168,82 @@ class Installation(unittest.TestCase):
         self.assertEqual(mtga_export.steam_bibliotheken(str(self.t / "fehlt")), [str(self.t / "fehlt")])
 
 
+class Zurueckholen(Basis):
+    """Fehlgeschlagenes Holen laesst Sammlung und Anker stehen; keine .alt-Reste."""
+
+    def setUp(self):
+        super().setUp()
+        stub = app.run
+
+        def run(cmd, timeout=60):
+            if cmd[0] == "scp" and Path(cmd[-1]).name.startswith("von-"):  # Sammlung holen: schlaegt fehl
+                self.befehle.append(cmd)
+                return 1, "scp: Verbindung abgebrochen"
+            return stub(cmd, timeout)
+
+        app.run = run
+
+    def test_fehlgeschlagenes_holen(self):
+        (self.t / "out" / "mtga_collection.json").write_text("alt", encoding="utf-8")
+        self.liste([LAPTOP])
+        ok, _ = app.sammlung("laptop2")
+        self.assertFalse(ok)
+        self.assertEqual((self.t / "out" / "mtga_collection.json").read_text(encoding="utf-8"), "alt")
+        self.assertIsNone(pcs.stand(str(self.t)))  # kein Vermerk ohne erfolgreichen Sync
+
+    def test_ersetzen_nimmt_schon_ersetzte_zurueck(self):
+        out, quelle = self.t / "out", self.t / "von"
+        quelle.mkdir()
+        (quelle / "mtga_collection.json").write_text("neu", encoding="utf-8")
+        (out / "mtga_collection.json").write_text("alt", encoding="utf-8")
+        quellen = [str(quelle / "mtga_collection.json"), str(quelle / "mtga_collection.txt")]
+        fehler = pcs.ersetzen(str(out), quellen)
+        self.assertIn("Alte Sammlung bleibt", fehler)
+        self.assertEqual((out / "mtga_collection.json").read_text(encoding="utf-8"), "alt")
+        self.assertEqual([p.name for p in out.iterdir()], ["mtga_collection.json"])
+
+    def test_ersetzen_ohne_alte_datei(self):
+        out, quelle = self.t / "out", self.t / "von"
+        quelle.mkdir()
+        (quelle / "mtga_collection.json").write_text("neu", encoding="utf-8")
+        quellen = [str(quelle / "mtga_collection.json"), str(quelle / "mtga_collection.txt")]
+        self.assertTrue(pcs.ersetzen(str(out), quellen))
+        self.assertEqual(list(out.iterdir()), [])  # die neue Datei wurde wieder entfernt
+
+    def test_anker_nur_mit_gueltiger_antwort(self):
+        (self.t / "anchors.json").write_text('["Opt:2"]', encoding="utf-8")
+        tmp = self.t / "von-laptop2"
+        tmp.mkdir()
+
+        def holen(rc, inhalt):
+            def run(cmd, timeout=60):
+                (tmp / "anchors.json").unlink(missing_ok=True)
+                if inhalt is not None:
+                    (tmp / "anchors.json").write_text(inhalt, encoding="utf-8")
+                return rc, ""
+
+            return run
+
+        for rc, inhalt in ((1, '["Opt:3"]'), (0, '["ohne Anzahl"]'), (0, "[]"), (0, None)):
+            pcs.anker_zurueck(str(self.t), str(tmp), holen(rc, inhalt), [], r"C:/MTG/export")
+            self.assertEqual((self.t / "anchors.json").read_text(encoding="utf-8"), '["Opt:2"]', (rc, inhalt))
+        pcs.anker_zurueck(str(self.t), str(tmp), holen(0, '["Opt:3"]'), [], r"C:/MTG/export")
+        self.assertEqual((self.t / "anchors.json").read_text(encoding="utf-8"), '["Opt:3"]')  # Gegenprobe
+
+
+class Doku(Basis):
+    def test_readme_nennt_kopierte_dateien(self):
+        """README (DE und EN) nennt jede Datei, die sammlung() auf den anderen PC kopiert."""
+        for f in ("mtga_export.py", "memscan.py", "anchors.json", "matches.py", "logpos.py", "papierregeln.py"):
+            (self.t / f).write_text("", encoding="utf-8")
+        namen = sorted(os.path.basename(p) for p in app.fern_dateien())
+        self.assertEqual(len(namen), 6)
+        zeilen = [z for z in (HIER.parent / "README.md").read_text(encoding="utf-8").splitlines() if "SSH" in z]
+        self.assertEqual(len(zeilen), 2)  # eine Sync-Zeile je Sprache
+        for z in zeilen:
+            for n in namen:
+                self.assertIn(n, z)
+
+
 if __name__ == "__main__":
     unittest.main()
