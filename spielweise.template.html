@@ -748,6 +748,7 @@ const pipsHtml=ps=>ps.map(p=>{const s=aUrl((AS.mana||{})[p]);return s?img("mana"
 const band=ps=>ps.length?`linear-gradient(to bottom,${ps.map((p,i)=>`var(--${p}) ${100*i/ps.length}% ${100*(i+1)/ps.length}%`).join(",")})`:"var(--line)";
 function craftHtml(u,d){
   const total=RAR.reduce((s,r)=>s+(d.need[r]||0),0);
+  if(d.miss.some(x=>x[1]==="?"))return `<span class="badge">${L[lang].unklar}</span>`;
   if(!total)return `<span class="badge ok">${u.ready}</span>`;
   return `<span class="rars">${RAR.filter(r=>d.need[r]).map(r=>rar(r,d.need[r])).join("")}</span>`;
 }
@@ -791,7 +792,7 @@ const sfBild=new Map();
 const sfHolen=async d=>{const k=d.modus+":"+d.id;
   if(!sfBild.has(k))sfBild.set(k,apiFetch("/api/deckbild?modus="+encodeURIComponent(d.modus)+"&deck="+encodeURIComponent(d.id)));
   let r;try{r=await sfBild.get(k)}catch(e){r={}}
-  if(!r.bild)sfBild.delete(k);  // offline: beim naechsten Zeichnen neu versuchen
+  if(!r.bild)setTimeout(()=>sfBild.delete(k),6e4);  // offline: nach einer Minute wieder versuchen, nicht bei jedem Zeichnen
   const band=document.querySelector("#out .dart.dfarb"),t=document.querySelector("#out .dtxt>div");
   if(!band||!t||LIST()[cur]!==d||!/^\/bild\/[0-9a-f-]+-art\.webp$/.test(r.bild||""))return;
   const e=mk("img",{class:"dart sf",alt:r.karte,decoding:"async"}),c=mk("p",{class:"dcred"},(lang==="de"?"Bild: ":"Art: ")+r.karte+", "+r.kuenstler+". © Wizards of the Coast");
@@ -892,7 +893,7 @@ window.DM=Object.freeze(DM);
  setName({farben,thema,strategie,stufe,budget})   additiv (1.9.0): setzt die Namensfelder; farben "" = farblos, stufe 1-5 oder "B3"/"P3"; meldet "name" (ui\editor.js hoert zu)
  oeffnen(deck|id)      additiv (fuer ui\legal.js 1.0.0): oeffnet den Editor mit einem Deck des aktuellen Modus (wie "Im Editor öffnen"); true wenn geoeffnet
  Weitere Ereignisse: on("name", fn) bekommt das Objekt von setName. window.DMNamen (ui\editor.js): FARBEN, STRATEGIEN, STUFEN, chip() fuer ui\neudeck.js */
-const EDI={offen:null,bus:{}};
+const EDI={offen:null,nr:0,stand:null,neuLaden:false,bus:{}};  // nr: zaehlt Oeffnungen, alte Antworten werden verworfen
 const edEmit=(ev,a)=>(EDI.bus[ev]||[]).forEach(f=>{try{f(a)}catch(e){console.error("DMEditor",ev,e)}});
 window.DMEditor=Object.freeze({
   on:(ev,fn)=>{if(typeof fn!=="function")return()=>{};(EDI.bus[ev]=EDI.bus[ev]||[]).push(fn);return()=>{EDI.bus[ev]=EDI.bus[ev].filter(f=>f!==fn)}},
@@ -914,7 +915,7 @@ const T0={h1:{de:"MTG Deck-Manager",en:"MTG Deck Manager"}};
 const L={
   de:{rot:"Rotation",rotTxt:(n,w)=>`${n} ${n===1?"Karte verlässt":"Karten verlassen"} Standard ${w}:`,bil:"Bilanz",
       txt:"Als Text kopieren",txthint:"Arena-Code für den Import in Arena, Text für Moxfield, MTGGoldfish und Co.",edit:"Im Editor öffnen",
-      eigen:"Eigenes Deck aus dem Editor, ohne Spielweise-Texte.",swVon:"Erzeugt von Claude am",swAlt:"passt nicht mehr zur aktuellen Liste",bearb:"Bearbeiten",neu:"Neues Deck",zu:"Schließen",log:"Sync-Protokoll",sync:"Sync",syncT:"Mit Arena abgleichen",
+      unklar:"Kartendaten fehlen: erst Sammlung auslesen",eigen:"Eigenes Deck aus dem Editor, ohne Spielweise-Texte.",swVon:"Erzeugt von Claude am",swAlt:"passt nicht mehr zur aktuellen Liste",bearb:"Bearbeiten",neu:"Neues Deck",zu:"Schließen",log:"Sync-Protokoll",sync:"Sync",syncT:"Mit Arena abgleichen",
       mNeo:"Arena auf diesem PC, offen, nicht im Match",mBau:"Seite aus vorhandenen Daten",mWild:"Zahlen aus dem Arena-Log",appsub:"Decks bauen, prüfen und spielen, mit Sammlung und Wildcards aus Arena.",appsubP:"Decks bauen, prüfen und spielen, mit eigener Sammlung, Preisen und Budget für Papier.",
       kopP:"Nach Papier kopieren",kopOk:"Als Papier-Deck kopiert. Papier-Modus wird geöffnet.",kopDa:"Gibt es schon als Papier-Deck. Papier-Modus wird geöffnet.",kopErr:"Kopieren fehlgeschlagen.",
       txthintP:"Kartenliste für Moxfield, MTGGoldfish und Co.",leerT:"Noch keine Papier-Decks",
@@ -923,11 +924,11 @@ const L={
       fremdWeg:n=>`${n} ${n===1?"Deck":"Decks"} anderer Spieler ausgeblendet (Arena-Vorlagen).`,fremdDa:n=>`${n} ${n===1?"Deck":"Decks"} anderer Spieler werden gezeigt.`,fremdEin:"Zeigen",fremdAus:"Ausblenden",
       suche:"Decks suchen",sort:"Sortierung",sorts:[["","Reihenfolge"],["name","Name"],["fmt","Format"],["zeit","Zuletzt"],["win","Siegquote"]],
       zuFrage:"Ungespeicherte Änderungen verwerfen?",umbFrage:(a,n)=>`Deck umbenennen?\n${a} → ${n}`,umbErr:"Gespeichert, aber das Umbenennen ist fehlgeschlagen:",
-      umbOffen:"Ein Umbenennen wurde nicht abgeschlossen. Bitte „python -I umbenennen.py --reparieren“ ausführen.",nameBad:"Der Name ist ungültig oder schon vergeben.",
+      umbOffen:"Ein Umbenennen wurde nicht abgeschlossen. Bitte das Programm neu starten, das repariert es.",nameBad:"Der Name ist ungültig oder schon vergeben.",
       aktionen:"Deck-Aktionen",mehr:"Mehr",ansicht:"Deckansicht",planMenu:"Bereiche im Reiter Planen",sprache:"Sprache: English"},
   en:{rot:"Rotation",rotTxt:(n,w)=>`${n} ${n===1?"card leaves":"cards leave"} Standard ${w}:`,bil:"Record",
       txt:"Copy as text",txthint:"Arena code for the Arena import, text for Moxfield, MTGGoldfish and others.",edit:"Open in editor",
-      eigen:"Own deck from the editor, without play guide texts.",swVon:"Generated by Claude on",swAlt:"no longer matches the current list",bearb:"Edit",neu:"New deck",zu:"Close",log:"Sync log",sync:"Sync",syncT:"Sync with Arena",
+      unklar:"Card data missing: read the collection first",eigen:"Own deck from the editor, without play guide texts.",swVon:"Generated by Claude on",swAlt:"no longer matches the current list",bearb:"Edit",neu:"New deck",zu:"Close",log:"Sync log",sync:"Sync",syncT:"Sync with Arena",
       mNeo:"Arena on this PC, open, not in a match",mBau:"Page from existing data",mWild:"Numbers from the Arena log",appsub:"Build, check and play decks, with collection and wildcards from Arena.",appsubP:"Build, check and play decks, with your own collection, prices and budget for paper.",
       kopP:"Copy to paper",kopOk:"Copied as a paper deck. Opening paper mode.",kopDa:"Already exists as a paper deck. Opening paper mode.",kopErr:"Copy failed.",
       txthintP:"Card list for Moxfield, MTGGoldfish and others.",leerT:"No paper decks yet",
@@ -936,7 +937,7 @@ const L={
       fremdWeg:n=>`${n} ${n===1?"deck":"decks"} from other players hidden (Arena presets).`,fremdDa:n=>`${n} ${n===1?"deck":"decks"} from other players shown.`,fremdEin:"Show",fremdAus:"Hide",
       suche:"Search decks",sort:"Sort",sorts:[["","Order"],["name","Name"],["fmt","Format"],["zeit","Recent"],["win","Win rate"]],
       zuFrage:"Discard unsaved changes?",umbFrage:(a,n)=>`Rename deck?\n${a} → ${n}`,umbErr:"Saved, but the rename failed:",
-      umbOffen:"A rename did not finish. Please run “python -I umbenennen.py --reparieren”.",nameBad:"The name is invalid or already taken.",
+      umbOffen:"A rename did not finish. Please restart the program, this repairs it.",nameBad:"The name is invalid or already taken.",
       aktionen:"Deck actions",mehr:"More",ansicht:"Deck view",planMenu:"Sections of the Plan tab",sprache:"Language: Deutsch"}};
 // 1.16.0: Unterreiter der Deckansicht und Bereiche im Reiter Planen. Zuordnung per Slot-ID; unbekannte deckSlots -> "statistik", planSlots -> "werkzeuge"
 const REITER=[["spielen",{de:"Spielen",en:"Play"}],["statistik",{de:"Statistik",en:"Stats"}],["verlauf",{de:"Verlauf & Notizen",en:"History & notes"}]];
@@ -1088,7 +1089,7 @@ if(APP){
       eLName:"Name (Vorschau)",eLFmt:"Format",eCheck:"Prüfen",eBudget:"Budget-Version erzeugen",eSave:"Speichern",eNew:"Neu",eRun:"Prüfe …",
       eRes:"Ergebnis",eCards:"Karten (Deck + Sideboard)",eLegal:"Legal im Format.",eOver:"Mehr Wildcards nötig, als du hast. Budget-Version erzeugen tauscht gegen eigene Karten.",
       eSwaps:"Getauscht (Vorschlag, nicht getestet)",statt:"statt",eMiss:"Fehlende Karten",eAlt:"Ersatz aus deiner Sammlung:",eNoAlt:"kein passender Ersatz",
-      eSaved:"Gespeichert, Seite wird neu geladen.",eNeed:"Name, Format und Liste nötig.",
+      eSaved:"Gespeichert, Seite wird neu geladen.",eSavedRegel:"Gespeichert, mit Regelfehlern:",eSavedBau:"Gespeichert, aber die Seite wurde nicht neu gebaut:",eNeed:"Name, Format und Liste nötig.",
       pOk:"Mit deinen Wildcards baubar",pOkH:"Jedes Deck für sich gerechnet; mehrere zusammen können die Wildcards übersteigen.",pNo:"Wildcards reichen noch nicht",pNone:"Noch kein Deck komplett baubar.",pCards:"Fehlende Karten über alle Decks",
       pHint:"Oben stehen Karten, die mehrere Decks brauchen: Dort bringt jede Wildcard am meisten. Rotierende Karten lohnen sich nur kurz.",
       pDone:"Alle Decks sind komplett, nichts zu craften.",rotb:"rotiert",deck1:"Deck",deckN:"Decks",
@@ -1108,7 +1109,7 @@ if(APP){
       eLName:"Name (preview)",eLFmt:"Format",eCheck:"Check",eBudget:"Make budget version",eSave:"Save",eNew:"New",eRun:"Checking …",
       eRes:"Result",eCards:"cards (deck + sideboard)",eLegal:"Legal in the format.",eOver:"Needs more wildcards than you have. Make budget version swaps in your own cards.",
       eSwaps:"Swapped (suggestion, untested)",statt:"instead of",eMiss:"Missing cards",eAlt:"Replacement from your collection:",eNoAlt:"no matching replacement",
-      eSaved:"Saved, reloading.",eNeed:"Name, format and list required.",
+      eSaved:"Saved, reloading.",eSavedRegel:"Saved, with rule errors:",eSavedBau:"Saved, but the page was not rebuilt:",eNeed:"Name, format and list required.",
       pOk:"Buildable with your wildcards",pOkH:"Each deck counted on its own; several together may exceed your wildcards.",pNo:"Not enough wildcards yet",pNone:"No deck fully buildable yet.",pCards:"Missing cards across all decks",
       pHint:"Cards at the top are needed by several decks: every wildcard counts most there. Rotating cards only pay off briefly.",
       pDone:"All decks are complete, nothing to craft.",rotb:"rotates",deck1:"deck",deckN:"decks",
@@ -1127,7 +1128,7 @@ if(APP){
   // Craft-Plan
   const planRender=el=>{const t=T[lang],p=INFO.plan||{karten:[],decks:[]},nm=id=>{const d=DATA.find(x=>x.id===id);return d?d.name[lang]:id};
     const needTxt=n=>RAR.some(r=>n[r])?`<span class="rars">${RAR.filter(r=>n[r]).map(r=>rar(r,n[r])).join("")}</span>`:UI[lang].ready;
-    const dl=a=>`<ul class="keys">${a.map(x=>`<li><strong>${esc(x.name[lang])}</strong><span>${needTxt(x.need)}</span></li>`).join("")}</ul>`;
+    const dl=a=>`<ul class="keys">${a.map(x=>`<li><strong>${esc(x.name[lang])}</strong><span>${x.unklar?L[lang].unklar:needTxt(x.need)}</span></li>`).join("")}</ul>`;
     const ok=p.decks.filter(x=>x.ok),no=p.decks.filter(x=>!x.ok);
     el.innerHTML=`<div class="card"><h2>${t.pOk}</h2><p class="hint" style="margin-bottom:8px">${t.pOkH}</p>${ok.length?dl(ok):`<p class="hint">${t.pNone}</p>`}</div>
       ${no.length?`<div class="card"><h2>${t.pNo}</h2>${dl(no)}</div>`:""}
@@ -1297,39 +1298,46 @@ if(APP){
       ${a.fehler.length?`<ul class="bad">${a.fehler.map(li).join("")}</ul>`:`<p class="okt">${t.eLegal}</p>`}
       <div class="need" style="margin-top:12px">${need}</div>${a.ueber.length?`<p class="hint">${t.eOver}</p>`:""}${swaps}${miss}</div>`};
   const eBtns=on=>["eCheck","eBudget","eSave","eNew"].forEach(id=>$(id).disabled=!on);
-  const analyse=async budget=>{const t=T[lang];eBtns(false);$("eStat").textContent=t.eRun;
+  const analyse=async budget=>{const t=T[lang],nr=EDI.nr,text=$("eText").value;eBtns(false);$("eStat").textContent=t.eRun;  // spaete Antwort: anderes Deck oder anderer Text = verwerfen
     try{let body={text:$("eText").value,format:$("eFmt").value,budget,modus};
       REG.ed.filter(nurOk).forEach(x=>{try{if(x.body)body=x.body(body)||body}catch(e){console.error("DM editorHook",e)}});
       const [,a]=await post("/api/analyse",body);
+      if(nr!==EDI.nr)return;
+      if(text!==$("eText").value){$("eStat").textContent="";eBtns(true);return}
       if(budget&&a.text){DMEditor.setText(a.text);$("eBud").checked=true;$("eBud").dispatchEvent(new Event("change",{bubbles:true}))}  // Haken statt "-Budget" im Namen
       let fertig=false;
       REG.ed.filter(nurOk).forEach(x=>{if(!fertig&&x.render)try{fertig=!!x.render(a,$("eOut"))}catch(e){console.error("DM editorHook",e)}});
-      if(!fertig)eRender(a);$("eStat").textContent=""}catch(e){$("eStat").textContent=t.tot}
+      if(!fertig)eRender(a);$("eStat").textContent=""}catch(e){if(nr!==EDI.nr)return;$("eStat").textContent=t.tot}
     eBtns(true)};
   $("eCheck").onclick=()=>analyse(false);
   $("eBudget").onclick=()=>analyse(true);
   // Editor auf Anfang: Deck d oder neu (null); meldet "open" an DMEditor
-  const eReset=d=>{EDI.offen=d?d.id:null;$("eName").value=d?d.id:"";
+  const eReset=d=>{EDI.nr++;eBtns(true);EDI.offen=d?d.id:null;EDI.stand=d?d.geaendert:null;$("eName").value=d?d.id:"";
     $("eText").value=d?(d.quelle||"").split("\n").filter(z=>!/^\s*#\s*Format:/i.test(z)).join("\n").trim():"";EDI.base=$("eText").value;
     $("eOut").innerHTML="";$("eStat").textContent="";$("eHw").textContent="";edEmit("open")};
   const edDirty=()=>$("eText").value!==EDI.base||$("eName").dataset.touched==="1";
   $("eNew").onclick=()=>{eReset(null);$("eText").focus()};
   // Speichern: bei geaendertem Namen erst unter der alten ID (ueberschreiben), dann ein Paar umbenennen
-  $("eSave").onclick=async()=>{const t=T[lang],l=L[lang],nm=$("eName"),alt=EDI.offen,neu=nm.dataset.id||"",name=alt||neu;
+  $("eSave").onclick=async()=>{const t=T[lang],l=L[lang],nm=$("eName"),alt=EDI.offen,neu=nm.dataset.id||"",name=alt||neu,nr=EDI.nr,text=$("eText").value;
     if(!name||!$("eText").value.trim()){$("eStat").textContent=t.eNeed;return}
     if(nm.dataset.ok==="0"){$("eStat").textContent=l.nameBad;return}
     const rename=!!alt&&!!neu&&neu!==alt;
     if(rename&&!confirm(l.umbFrage(alt,neu)))return;
     eBtns(false);$("eStat").textContent=t.run;
-    try{const [r,j]=await post("/api/deck",{name,format:$("eFmt").value,text:$("eText").value,ueberschreiben:alt!==null,modus});
-      let id=j.id||(j.ok?name:"");if(id)setDeck(modus,id);
-      if(j.ok){const warn=(j.teile||[]).some(x=>!x[1]);  // Papier: gespeichert, aber Regelfehler zeigen
-        edEmit("saved");
+    try{const [r,j]=await post("/api/deck",{name,format:$("eFmt").value,text,ueberschreiben:alt!==null,stand:alt!==null?EDI.stand:undefined,modus});
+      let id=j.id||(j.ok?name:"");
+      if(id){setDeck(modus,id);EDI.neuLaden=true;  // mit id ist gespeichert, auch bei ok:false (Regelfehler, Seitenbau)
+        const warn=(j.teile||[]).some(x=>!x[1]);  // Papier: gespeichert, aber Regelfehler zeigen
+        if(nr===EDI.nr){edEmit("saved",text);EDI.offen=id;EDI.base=text;EDI.stand=j.stand}
         if(rename){const [r2,j2]=await post("/api/decks/umbenennen",{paare:[{modus,alt,neu}],trocken:false});
-          if(!j2||!j2.ok){$("eStat").textContent=l.umbErr+" "+(((j2&&j2.fehler)||[]).map(tx).join(" ")||"HTTP "+r2.status);eBtns(true);return}
+          if(!j2||!j2.ok){if(nr===EDI.nr){$("eStat").textContent=l.umbErr+" "+(((j2&&j2.fehler)||[]).map(tx).join(" ")||"HTTP "+r2.status);eBtns(true)}else if(!$("edlg").open)location.reload();return}
           id=(j2.umbenannt||{})[alt]||neu;setDeck(modus,id)}  // gespeicherte IDs auf die neue ID
-        try{sessionStorage.setItem("editorWieder",id)}catch(e){}
-        $("eStat").textContent=t.eSaved+(warn?"\n"+zeige(j,r):"");setTimeout(()=>{location.hash="#deck";location.reload()},warn?4000:1000)}else{$("eStat").textContent=t.err+" "+zeige(j,r)}
+        if(nr!==EDI.nr){if(!$("edlg").open)location.reload();return}  // Editor inzwischen zu oder anderes Deck
+        EDI.offen=id;nm.value=nm.dataset.id=id;nm.dataset.ok="1";
+        if(!j.ok)$("eStat").textContent=((j.teile||[])[0]?.[1]===false?t.eSavedRegel:t.eSavedBau)+"\n"+zeige(j,r);  // offen bleiben zum Nachbessern, Neuladen beim Schliessen
+        else{try{sessionStorage.setItem("editorWieder",id)}catch(e){}
+          $("eStat").textContent=t.eSaved+(warn?"\n"+zeige(j,r):"");setTimeout(()=>{location.hash="#deck";location.reload()},warn?4000:1000)}
+      }else if(nr===EDI.nr){$("eStat").textContent=t.err+" "+zeige(j,r)}
     }catch(e){$("eStat").textContent=t.tot}
     eBtns(true)};
   openEditor=d=>{$("eFmt").value=d.fmt||"Standard";edOpen();eReset(d);$("eText").focus()};
@@ -1337,12 +1345,12 @@ if(APP){
   const edOpen=()=>{if(!$("edlg").open)$("edlg").showModal()};
   $("eZu").onclick=()=>{if(!edDirty()||confirm(L[lang].zuFrage))$("edlg").close()};
   $("edlg").addEventListener("cancel",e=>{if(edDirty()&&!confirm(L[lang].zuFrage))e.preventDefault()});
-  $("edlg").addEventListener("close",()=>{if($("edlg").open)return;edEmit("close");EDI.offen=null});  // close kommt asynchron: schon wieder geoeffnet = ignorieren
-  neuesDeck=()=>{edOpen();$("eNew").click()};
+  $("edlg").addEventListener("close",()=>{if($("edlg").open)return;edEmit("close");EDI.nr++;EDI.offen=null;if(EDI.neuLaden){location.hash="#deck";location.reload()}});  // close kommt asynchron: schon wieder geoeffnet = ignorieren
+  neuesDeck=()=>{edOpen();eReset(null);$("eText").focus()};  // nicht ueber eNew: der ist waehrend einer Analyse gesperrt
   // Arena-Deck als Papier-Deck kopieren, dann in den Papier-Modus wechseln (auch wenn es das Papier-Deck schon gibt)
   kopieren=async d=>{const l=L[lang],b=$("cpp");b.disabled=true;
     try{const [r,j]=await post("/api/deck/kopieren",{deck:d.id});
-      if(r.status===409||j.ok){syncState(false,r.status===409?l.kopDa:l.kopOk,false,"item");$("syncB").disabled=false;
+      if((r.status===409&&j.id)||j.ok){syncState(false,r.status===409?l.kopDa:l.kopOk,false,"item");$("syncB").disabled=false;
         try{localStorage.setItem("modus","papier")}catch(e){}setDeck("papier",(j&&j.id)||d.id);
         setTimeout(()=>{location.hash="#deck";location.reload()},1200)}
       else{syncState(false,l.kopErr,true,"item");$("syncB").disabled=false;b.disabled=false}

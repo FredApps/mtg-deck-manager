@@ -18,6 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import atomar  # noqa: E402
 import deckbau  # noqa: E402
 import decknamen  # noqa: E402
 import papierdecks  # noqa: E402
@@ -274,15 +275,6 @@ def _ops(mv: list, neu: dict) -> list[dict]:
     return hin + her + [{"op": "inhalt", "datei": d, "neu": not _p(d).exists()} for d in sorted(neu)]
 
 
-def _atomar(p: Path, daten: str | bytes) -> None:
-    tmp = p.with_name(p.name + ".tmp")
-    if isinstance(daten, bytes):
-        tmp.write_bytes(daten)
-    else:
-        tmp.write_text(daten, encoding="utf-8")
-    tmp.replace(p)
-
-
 def _sichern(mv: list, neu: dict) -> str:
     """Sicherungs-ZIP aller betroffenen Dateien vor dem ersten Schritt -> relativer Pfad."""
     o = _p(SICHERUNG)
@@ -308,32 +300,46 @@ def _schritt(op: dict, neu: dict) -> None:
             raise FileExistsError("ziel")
         von.replace(nach)
     else:
-        _atomar(_p(op["datei"]), neu[op["datei"]])
+        atomar.schreiben(_p(op["datei"]), neu[op["datei"]])
 
 
 def _zurueck(j: dict) -> int:
-    """Rollback rueckwaerts; wiederholbar (schon Zurueckgesetztes wird uebersprungen). Neue Dateien wandern in die Sicherung."""
-    n = 0
-    with zipfile.ZipFile(_p(j["zip"])) as zf:
-        for op in reversed(j["schritte"]):
-            if op["op"] == "mv":
-                von, nach = _p(op["von"]), _p(op["nach"])
-                if nach.exists() and not von.exists():
-                    nach.replace(von)
+    """Rollback rueckwaerts; wiederholbar. Neue Dateien wandern in die Sicherung.
+    Scheitert etwas, bleiben nur die offenen Schritte im Journal (nichts wird zweimal zurueckgesetzt)."""
+    n, rest = 0, list(j["schritte"])
+    try:
+        with zipfile.ZipFile(_p(j["zip"])) as zf:
+            for i in reversed(range(len(rest))):
+                op = rest[i]
+                if op["op"] == "mv":
+                    von, nach = _p(op["von"]), _p(op["nach"])
+                    if nach.exists() and not von.exists():
+                        nach.replace(von)
+                        n += 1
+                    elif nach.exists() and nach.name.startswith("~u-"):
+                        # unter dem alten Namen liegt inzwischen etwas Neues: Original bleibt im Journal
+                        log.error("umbenennen: %s ist belegt, Datei wegbewegen und neu starten", op["von"])
+                        continue
+                elif op["neu"]:
+                    p = _p(op["datei"])
+                    if p.exists():
+                        p.replace(_p(SICHERUNG) / f"{p.name}.rollback-{datetime.now():%Y%m%d-%H%M%S}")
+                        n += 1
+                else:
+                    atomar.schreiben(_p(op["datei"]), zf.read(op["datei"]))
                     n += 1
-            elif op["neu"]:
-                p = _p(op["datei"])
-                if p.exists():
-                    p.replace(_p(SICHERUNG) / f"{p.name}.rollback-{datetime.now():%Y%m%d-%H%M%S}")
-                    n += 1
-            else:
-                _atomar(_p(op["datei"]), zf.read(op["datei"]))
-                n += 1
+                del rest[i]
+        if rest:
+            raise FileExistsError("belegt")
+    except Exception:
+        j["schritte"] = rest
+        _journal(j)
+        raise
     return n
 
 
 def _journal(j: dict) -> None:
-    _atomar(_p(JOURNAL), json.dumps(j, ensure_ascii=False))
+    atomar.schreiben(_p(JOURNAL), json.dumps(j, ensure_ascii=False))
 
 
 def _journal_weg(zip_rel: str, art: str) -> None:

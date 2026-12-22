@@ -19,7 +19,7 @@ class MBI(ctypes.Structure):
 
 def find_pid():
     out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq MTGA.exe", "/FO", "CSV", "/NH"],
-                         capture_output=True, text=True).stdout
+                         capture_output=True, text=True, errors="replace").stdout  # Meldung mit Umlaut in OEM-Kodierung
     m = re.search(r'"MTGA.exe","(\d+)"', out)
     return int(m.group(1)) if m else None
 
@@ -43,11 +43,11 @@ def _read(h, addr, size):
 
 
 def _extract(data, hit_off, stride, known):
-    """Walk outwards from a hit over (id, qty) pairs with the given stride (in 4-byte words)."""
+    """Walk outwards from a hit over (id, qty) pairs with the given stride (in 4-byte words); + byte range of the block."""
     n = len(data) // 4
     ints = struct.unpack_from(f"<{n}I", data)
     h = hit_off // 4
-    blk, dupes = {}, 0
+    blk, dupes, von, bis = {}, 0, h, h
     for step in (-stride, stride):
         i, miss = (h if step > 0 else h - stride), 0
         while 0 <= i and i + 1 < n:
@@ -57,13 +57,13 @@ def _extract(data, hit_off, stride, known):
                     dupes += 1
                 else:
                     blk[k] = v
-                miss = 0
+                miss, von, bis = 0, min(von, i), max(bis, i)
             else:
                 miss += 1
                 if miss > MAX_GAP:
                     break
             i += step
-    return blk, dupes
+    return blk, dupes, von * 4, bis * 4
 
 
 def scan(anchors, known):
@@ -79,34 +79,36 @@ def scan(anchors, known):
         for gid in ids:
             pats[struct.pack("<II", gid, qty)] = ai
     rx = re.compile(b"|".join(re.escape(p) for p in pats), re.S)
-    best, best_score = None, (-1, -1, 0)
-    seen_windows = set()
+    best, best_score = None, (-1, 0)
     try:
         for base, size in _regions(h):
             if size < 4096 * 4:
                 continue
-            data = _read(h, base, size)
+            data, fertig = _read(h, base, size), []  # fertig: Bereiche schon gelesener Listen
             for m in rx.finditer(data):
                 off = m.start()
                 if off % 4:
                     continue
-                key = (base, off // WINDOW)
-                if key in seen_windows:
+                if any(a <= off <= b for a, b in fertig):
                     continue
-                seen_windows.add(key)
                 lo = max(0, off - WINDOW // 2)
                 lo -= lo % 4
                 win = data[lo: off + WINDOW // 2]
+                klein, anz = None, len(fertig)
                 for stride in (2, 3, 4):
-                    blk, dupes = _extract(win, off - lo, stride, known)
+                    blk, dupes, a, b = _extract(win, off - lo, stride, known)
                     if len(blk) < MIN_BLOCK:
+                        klein = klein or (lo + a, lo + b)
                         continue
+                    fertig.append((lo + a, lo + b))
                     hit = {pats[struct.pack("<II", k, v)] for k, v in blk.items()
                            if struct.pack("<II", k, v) in pats}
-                    score = (len(hit), -dupes, len(blk))
+                    score = (len(hit), len(blk) - dupes)  # Groesse zaehlt: ein altes Bruchstueck ohne Dopplung schlug die Sammlung
                     log.info("candidate base=%#x stride=%d size=%d anchors=%d dupes=%d", base, stride, len(blk), len(hit), dupes)
                     if score > best_score:
                         best, best_score = blk, score
+                if len(fertig) == anz:  # nur kleine Listen: denselben Bereich nicht fuer jeden Treffer neu lesen
+                    fertig.append(klein)
     finally:
         ctypes.windll.kernel32.CloseHandle(h)
     if best is None or best_score[0] < min(len(anchors), 2):

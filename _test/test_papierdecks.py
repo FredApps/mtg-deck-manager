@@ -43,6 +43,16 @@ class PD(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(len(verlauf.liste("Mein-Deck", "papier")["versionen"]), 1)  # alte Fassung gesichert
 
+    def test_stand_zweites_fenster(self):
+        d = {"name": "Fenster", "format": "Modern", "text": "4 Opt", "ueberschreiben": True}
+        pd.speichern(d)
+        datei = pd.ORDNER / "Fenster.txt"
+        ok, teile, did = pd.speichern({**d, "text": "4 Bolt", "stand": "2000-01-01T00:00:00"})
+        self.assertEqual((ok, did), (False, None))
+        self.assertIn("another window", teile[0][2]["en"])
+        self.assertIn("Opt", datei.read_text(encoding="utf-8"))
+        self.assertEqual(pd.speichern({**d, "text": "4 Bolt", "stand": pd.stand(datei)})[2], "Fenster")
+
     def test_regelfehler_als_zeile(self):
         papierregeln.pruefen = lambda *a: ([{"de": "zu wenig", "en": "too few"}], {})
         ok, teile, did = pd.speichern({"name": "Fehl", "format": "Modern", "text": "4 Opt"})

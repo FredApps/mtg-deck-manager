@@ -462,7 +462,7 @@ def load(d):
                           and {s.upper() for s in std[c]["sets"]} <= rot)
     d["bilanz"] = ERG.get(d["id"], [])
     d["fremd"] = decknamen.ist_fremd(d["id"])  # Deck eines anderen Spielers (Arena-Vorlage): Seite kann es ausblenden
-    d["stats"] = statistik.deck_stats(fmt, main, side, db) if statistik else {}
+    d["stats"] = statistik.deck_stats(fmt, main, side, db) if statistik and db else {}  # ohne Kartendaten keine Nullen
     # von Claude erzeugte Spielweise (per Knopf): ersetzt die Texte, auch handgeschriebene; sw = {stand, veraltet}
     spielweise.anwenden(d, os.path.join(HERE, "decks", spielweise.ORDNER, d["id"] + ".json"), main, side)
     return d
@@ -480,7 +480,9 @@ def craft_plan(data, wild):
     rang = {"mythic": 0, "rare": 1, "uncommon": 2, "common": 3}
     liste = sorted(karten.values(), key=lambda k: (-len(k["decks"]), rang.get(k["r"], 4), k["name"]))
     decks = [{"id": d["id"], "name": d["name"], "need": d["need"],
-              "ok": all(d["need"].get(r, 0) <= wild.get(r, 0) for r in deckbau.RAR)} for d in data]
+              "unklar": any(r == "?" for _, r, _ in d["miss"]),  # Kartendaten fehlen: Bedarf unbekannt
+              "ok": all(r != "?" for _, r, _ in d["miss"]) and all(d["need"].get(r, 0) <= wild.get(r, 0) for r in deckbau.RAR)}
+             for d in data]
     return {"karten": liste, "decks": sorted(decks, key=lambda x: (not x["ok"], sum(x["need"].values())))}
 
 

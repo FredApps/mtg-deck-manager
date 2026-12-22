@@ -4,7 +4,9 @@ EN: Paper decks in their own folder; rule errors are shown as notes, never block
 """
 
 import logging
+import os
 import re
+from datetime import datetime
 from pathlib import Path
 
 import deckbau
@@ -80,11 +82,27 @@ def _nachladen(text: str) -> None:
         log.error("nachladen %s", type(e).__name__)
 
 
+VERALTET = {
+    "de": "Deck wurde in einem anderen Fenster geändert oder gelöscht, nichts gespeichert. Text sichern und Seite neu laden. Hilft das nicht: im Sync-Menü „Nur neu bauen“.",
+    "en": "Deck was changed or deleted in another window, nothing saved. Copy your text and reload the page. If that does not help: “Rebuild only” in the sync menu.",
+}
+
+
+def stand(pfad) -> str | None:
+    """Aenderungszeit wie "geaendert" in der Seite (ISO, Sekunden); None, wenn die Datei fehlt."""
+    try:
+        return datetime.fromtimestamp(os.path.getmtime(pfad)).isoformat(timespec="seconds")
+    except OSError:
+        return None
+
+
 def speichern(d: dict) -> tuple[bool, list, str | None]:
     """Papier-Deck aus dem Editor; -> (ok, teile, id). Regelfehler: ok bleibt True."""
     did, fmt, roh = deck_id(d.get("name", "")), d.get("format"), d.get("text", "")
     if not did or fmt not in papierregeln.FORMATE or not isinstance(roh, str) or not roh.strip():
         return False, [["Deck", False, "Name, Format und Liste nötig."]], None
+    if d.get("stand") and d["stand"] != stand(ORDNER / f"{did}.txt"):
+        return False, [["Deck", False, VERALTET]], None
     if (ORDNER / f"{did}.txt").exists() and d.get("ueberschreiben") is not True:
         return (
             False,

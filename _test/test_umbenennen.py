@@ -5,6 +5,7 @@ Start: python -I _test/test_umbenennen.py   (echte Daten werden nie angefasst)
 """
 
 import hashlib
+import http.client
 import json
 import logging
 import re
@@ -12,17 +13,21 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 T = Path(__file__).resolve().parent / "umbenennen"
 Q = T.parent.parent
 sys.path.insert(0, str(Q))
+import app  # noqa: E402
 import decknamen  # noqa: E402
 import ergebnisse  # noqa: E402
 import matches  # noqa: E402
 import papierseite  # noqa: E402
+import routen  # noqa: E402
 import umbenennen as u  # noqa: E402
 
 ROT, BLAU, PAP = "Standard-Rot-Brenner", "Standard-Blau-Gegenzauber", "Modern-Rot-Burn"
@@ -337,6 +342,97 @@ class Umbenennen(Basis):
         self.assertIn("offen", {f["art"] for f in u.plan([paar(ROT, NEU_ROT)])["fehler"]})
         self.assertEqual(u.reparieren()["ok"], False)  # kaputtes Journal: bleibt liegen
         self.assertTrue(u.offen())
+
+    def _abbruch_nach_erstem_schritt(self) -> None:
+        echt = u._schritt
+
+        def kaputt(op, neu):
+            echt(op, neu)
+            raise KeyboardInterrupt
+
+        u._schritt = kaputt
+        with self.assertRaises(KeyboardInterrupt):
+            u.ausfuehren([paar(ROT, NEU_ROT)])
+        u._schritt = echt
+
+    def test_neues_deck_unter_altem_namen_kein_scheinerfolg(self):
+        vorher = baum(self.w)
+        self._abbruch_nach_erstem_schritt()  # decks/ROT.txt liegt jetzt als ~u-0 da
+        schreibe(self.w, f"decks/{ROT}.txt", "neu angelegt")
+        for _ in range(2):
+            self.assertFalse(u.reparieren()["ok"])
+            self.assertTrue(u.offen())
+        self.assertEqual((self.w / f"decks/{ROT}.txt").read_text(encoding="utf-8"), "neu angelegt")
+        (self.w / f"decks/{ROT}.txt").rename(self.w / "beiseite.txt")
+        self.assertTrue(u.reparieren()["ok"])
+        (self.w / "beiseite.txt").unlink()
+        self.assertEqual(baum(self.w), vorher)
+
+    def test_ziel_taucht_auf_rollback_klappt(self):
+        echt = u._schritt
+
+        def ziel_belegt(op, neu):
+            if op["op"] == "mv" and "~u-" in op["von"]:
+                schreibe(self.w, op["nach"], "fremd")
+            echt(op, neu)
+
+        u._schritt = ziel_belegt
+        r = u.ausfuehren([paar(ROT, NEU_ROT)])
+        self.assertEqual([f["art"] for f in r["fehler"]], ["abbruch"])
+        self.assertFalse(u.offen())
+        self.assertTrue((self.w / f"decks/{ROT}.txt").is_file())
+
+    def test_start_repariert_vor_dem_ersten_request(self):
+        vorher = baum(self.w)
+        self._abbruch_nach_erstem_schritt()
+        gebaut, beim_dienen = [], []
+
+        class Srv:
+            def __init__(self, *a):
+                pass
+
+            def serve_forever(self):
+                beim_dienen.append(u.offen())
+
+        with mock.patch.multiple(app, Srv=Srv, waechter=lambda s: None, bauen=lambda *a, **k: gebaut.append(k)):
+            argv = mock.patch.object(sys, "argv", ["app.py", "--ohne-fenster"])
+            with mock.patch.object(app.logpos, "waechter", lambda: None), argv:
+                app.main()
+        self.assertEqual(beim_dienen, [False])
+        self.assertEqual(gebaut, [{"nur_seite": True}])
+        self.assertEqual(baum(self.w), vorher)
+
+    def test_offenes_journal_sperrt_schreiben(self):
+        schreibe(self.w, u.JOURNAL, "{}")
+        for pfad in routen.SCHREIBT:
+            self.assertIn(pfad, routen.POST)
+            code, body = routen.gesperrt(pfad)({})
+            self.assertEqual((code, set(body["fehler"])), (409, {"de", "en"}), pfad)
+        self.assertIsNone(routen.gesperrt("/api/analyse"))
+        srv = app.Srv(("127.0.0.1", 0), app.H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)
+            kopf = {"Host": f"127.0.0.1:{app.PORT}", "Origin": f"http://127.0.0.1:{app.PORT}"}
+            c.request("POST", "/api/match", json.dumps({"deck": ROT, "erg": "S"}), kopf)
+            self.assertEqual(c.getresponse().status, 409)
+            c.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_log_waechter_wartet_bei_journal(self):
+        schreibe(self.w, u.JOURNAL, "{}")
+        schreibe(self.w, "Player.log", "x")
+        gelesen = []
+        with (
+            mock.patch("mtga_export.ARENA_LOG_DIR", str(self.w)),
+            mock.patch.object(matches, "einlesen_lokal", lambda: gelesen.append(1) or {}),
+            mock.patch.object(app.logpos.time, "sleep", side_effect=KeyboardInterrupt),
+        ):
+            with self.assertRaises(KeyboardInterrupt):
+                app.logpos.waechter()
+        self.assertEqual(gelesen, [])
 
     def test_vorschau_liest_nur(self):
         karten = {"Shock": {"farbe": "R", "typ": "Inst"}, "Opt": {"farbe": "U", "typ": "Inst"}}

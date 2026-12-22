@@ -21,6 +21,7 @@ import threading
 import time
 from pathlib import Path
 
+import atomar
 import deckbau
 import ergebnisse
 
@@ -196,9 +197,7 @@ def _speichern(deck_id: str, modus: str, zeilen: list[dict]) -> None:
         neu = {z["gegner"] for z in zeilen}
         daten[key] = [z for z in daten.get(key, []) if z.get("gegner") not in neu] + zeilen
         OUT.parent.mkdir(parents=True, exist_ok=True)
-        tmp = OUT.with_name(OUT.name + ".tmp")
-        tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(OUT)
+        atomar.schreiben(OUT, json.dumps(daten, ensure_ascii=False, indent=1))
 
 
 def _ergebnisse(modus: str, deck_id: str) -> list:

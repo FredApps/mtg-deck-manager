@@ -77,11 +77,21 @@
 
   // voll: Deckseite neu zeichnen. Ohne voll nur bei neuen Preisdaten (nicht nur neuem Datum) und nicht mitten im Lauf,
   // sonst verlieren Eingaben bei jedem Poll ihren Stand.
-  let gezCache;
+  let gezCache,
+    ansicht = "",
+    offen = false;
+  DM.on("view", (v) => {
+    ansicht = v;
+    if (v !== "deck" || !offen) return;
+    offen = false;
+    DM.refresh();
+  });
   function neuZeichnen(voll) {
     if (DM.modus() !== "papier") return;
     if (voll || (!laeuft && cache !== gezCache)) {
       gezCache = cache;
+      if (ansicht && ansicht !== "deck") offen = true; // verdeckte Deckseite erst beim Zurueckkehren zeichnen
+      else
       try {
         DM.refresh();
       } catch {

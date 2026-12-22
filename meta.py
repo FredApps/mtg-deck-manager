@@ -81,7 +81,7 @@ def _eine(
     ges = sum(alle.values())
     if besitz is None:  # Arena
         hat = sum(n if basic(c) else min(n, deckbau.owned(c, by, kdb)) for c, n in alle.items())
-        legal = bool(kdb) and all(c in db for c in karten)
+        legal = all(c in db for c in karten) if kdb else None  # None = Kartendaten fehlen
     else:  # Papier: eigene Karten, Legalitaet aus papierdb (Format des Decks)
         pdb = pdb or {}
         fehlen = {c: n - papiersammlung.anzahl(besitz, c) for c, n in alle.items() if not basic(c)}

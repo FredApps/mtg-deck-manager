@@ -41,6 +41,7 @@
       plus: "Hinzufügen",
       mehr: "Eine mehr",
       weniger: "Eine weniger",
+      weitere: (n) => n + " weitere anzeigen",
       eigene: "Deine Karten",
       menge: "Anzahl",
       fehler: "Nicht gespeichert.",
@@ -79,6 +80,7 @@
       plus: "Add",
       mehr: "One more",
       weniger: "One less",
+      weitere: (n) => "Show " + n + " more",
       eigene: "Your cards",
       menge: "Count",
       fehler: "Not saved.",
@@ -90,6 +92,7 @@
   let samm = { karten: {}, wert_eur: 0, ohne_preis: 0 };
   let wurzel = null;
   let suche = "";
+  let zeilen = 200; // so viele eigene Karten zeichnen: Tausende Zeilen bremsen jeden Klick
   let fehler = false;
   let busy = false;
   let fokus = null; // [name, art] nach dem Neuzeichnen
@@ -380,7 +383,7 @@
           ? h(
               "ul",
               { class: "psm-list" },
-              eigene.map((n) =>
+              eigene.slice(0, zeilen).map((n) =>
                 zeile(
                   n,
                   h(
@@ -394,6 +397,20 @@
               ),
             )
           : h("p", { class: "hint" }, l.leer),
+        eigene.length > zeilen
+          ? h(
+              "button",
+              {
+                type: "button",
+                class: "lang",
+                onclick: () => {
+                  zeilen += 200;
+                  zeichnen();
+                },
+              },
+              l.weitere(Math.min(200, eigene.length - zeilen)),
+            )
+          : null,
       ),
     );
     ekDecksStand = ""; // el.replaceChildren hat die Bedienelemente gebaut

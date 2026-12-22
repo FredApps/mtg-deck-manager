@@ -153,16 +153,18 @@ def mit_kand(karten: dict, namen, kand: dict) -> dict:
     return {**karten, **fb}
 
 
-def nachladen(namen) -> dict:
-    """Holt nur fehlende Namen; {"neu": int, "unbekannt": [name]}. Offline: alles unbekannt."""
+def nachladen(namen, erneuern: bool = False) -> dict:
+    """Holt nur fehlende Namen (erneuern: alle, Legalitaet aendert sich mit Rotation und Bann); {"neu": int, "unbekannt": [name]}. Offline: alles unbekannt."""
     with _lock:  # Lesen-Mischen-Schreiben ohne Verlust bei parallelen Aufrufen
-        return _nachladen(namen)
+        return _nachladen(namen, erneuern)
 
 
-def _nachladen(namen) -> dict:
+def _nachladen(namen, erneuern: bool) -> dict:
     db = lesen()
     k = db["karten"]
-    wunsch = {n.strip() for n in namen if isinstance(n, str) and 0 < len(n.strip()) <= 150} - set(k)
+    wunsch = {n.strip() for n in namen if isinstance(n, str) and 0 < len(n.strip()) <= 150}
+    if not erneuern:
+        wunsch -= set(k)
     fehlt = sorted(wunsch - _fehl)
     neu, unbekannt = 0, sorted(wunsch & _fehl)
     for i in range(0, len(fehlt), BLOCK):
@@ -190,7 +192,10 @@ def _nachladen(namen) -> dict:
                 c["name"],
                 _vorn(c["name"]),
             }:  # Anfrage-Name (z. B. A-...), voller Name, Vorderseite
-                k.setdefault(schluessel, e)
+                if erneuern:
+                    k[schluessel] = e
+                else:
+                    k.setdefault(schluessel, e)
             neu += 1
     if neu:
         preise._schreiben(_datei(), {"stand": date.today().isoformat(), "karten": k})

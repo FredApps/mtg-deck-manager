@@ -15,6 +15,7 @@
     need: { de: "Fehlt", en: "Missing" },
     price: { de: "Preis", en: "Price" },
     none: { de: "komplett", en: "complete" },
+    unklar: { de: "Kartendaten fehlen", en: "card data missing" },
     illegal: { de: "nicht legal", en: "not legal" },
     rot: { de: "rotiert", en: "rotating" },
     empty: { de: "Keine Meta-Listen gefunden.", en: "No meta lists found." },
@@ -47,6 +48,7 @@
   function bedarf(d) {
     const n = { common: d.need.c, uncommon: d.need.u, rare: d.need.r, mythic: d.need.m };
     const f = RAR.filter((r) => n[r]);
+    if (d.fehlend.some((x) => x[1] === "?")) return DM.h("span", { class: "hint" }, t("unklar"));
     if (!f.length) return DM.h("span", { class: "hint" }, t("none"));
     return DM.h(
       "span",
@@ -57,7 +59,7 @@
 
   function zeile(d, papier) {
     const sub = [];
-    if (!d.legal) sub.push(t("illegal"));
+    if (d.legal === false) sub.push(t("illegal"));
     if (d.rotiert.length) sub.push(d.rotiert.length + " " + t("rot"));
     const fehl = DM.h(
       "tr",

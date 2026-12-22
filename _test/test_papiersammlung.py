@@ -62,6 +62,25 @@ class T(unittest.TestCase):
         self.assertEqual(ps.DATEI.read_text(encoding="utf-8"), "{kaputt")
         self.assertEqual(set(ps.Unlesbar.meldung), {"de", "en"})
 
+    def test_lesefehler_loescht_die_sammlung_nicht(self):
+        ps.setzen({"Opt": 3})
+        echt, aufrufe = ps._roh, []
+
+        def nur_einmal():  # zweites Lesen scheitert: frueher wurde daraus eine leere Sammlung gespeichert
+            aufrufe.append(1)
+            if len(aufrufe) > 1:
+                raise PermissionError("belegt")
+            return echt()
+
+        for f, bolt in ((ps.setzen, 1), (ps.plus, 2)):
+            aufrufe.clear()
+            ps._roh = nur_einmal
+            try:
+                f({"Bolt": 1})
+            finally:
+                ps._roh = echt
+            self.assertEqual(ps.lesen()["karten"], {"Bolt": bolt, "Opt": 3})
+
     def test_meta_fehlt_eur(self):
         d = TMP / "d.txt"
         d.write_text("Deck\n4 Bolt\n2 Opt\n10 Forest\n", encoding="utf-8")

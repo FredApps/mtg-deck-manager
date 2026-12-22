@@ -86,6 +86,34 @@ class Preise(unittest.TestCase):
         papiersammlung.DATEI = self.alt_ps
         self.tmp.cleanup()
 
+    def test_schreiben_waehrend_gelesen_wird(self):
+        """Windows: replace scheitert, solange jemand die Zieldatei offen hat -> wiederholen statt abbrechen."""
+        with tempfile.TemporaryDirectory(dir=HERE) as d:
+            p = Path(d) / "x.json"
+            preise._schreiben(p, {"a": 1})
+            leser = p.open(encoding="utf-8")
+            zu = threading.Timer(0.15, leser.close)
+            zu.start()
+            try:
+                preise._schreiben(p, {"a": 2})
+            finally:
+                zu.join()
+                leser.close()
+            echt, fehl = Path.read_text, [1]
+
+            def einmal_belegt(pfad, *a, **k):
+                if fehl:
+                    fehl.pop()
+                    raise PermissionError("belegt")
+                return echt(pfad, *a, **k)
+
+            Path.read_text = einmal_belegt
+            try:
+                self.assertEqual(preise._lesen_json(p, {}), {"a": 2})
+            finally:
+                Path.read_text = echt
+            self.assertEqual([f.name for f in Path(d).iterdir()], ["x.json"])
+
     def test_aktualisieren(self):
         LOGG["429"] = True  # Seite 2 antwortet einmal mit 429
         r = preise.aktualisieren()

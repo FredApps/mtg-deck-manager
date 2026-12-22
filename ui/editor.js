@@ -315,6 +315,8 @@
     $("eFmt").dispatchEvent(new Event("change", { bubbles: true }));
     touch(!!d.touched);
     plan(true);
+    // neues Deck: neudeck.js oeffnet Schritt 2, sonst bliebe der Text hinter Schritt 1
+    if (!E.offen()) $("eStart").dispatchEvent(new CustomEvent("entwurf", { detail: d }));
   };
   const angebot = () => {
     const box = $("eOffer");
@@ -403,7 +405,10 @@
     }
     $("eOffer").hidden = true;
   });
-  E.on("saved", () => {
+  E.on("saved", (gesendet) => {
+    clearTimeout(dtimer);
+    base = gesendet;
+    touch(false);
     try {
       localStorage.removeItem(key());
     } catch {

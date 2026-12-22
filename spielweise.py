@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I laesst den Skriptordner weg
+import atomar  # noqa: E402
 import deckbau  # noqa: E402
 import decknamen  # noqa: E402
 
@@ -102,9 +103,7 @@ def speichern(did: str, modus: str, felder: dict, h: str) -> str:
     stand = time.strftime("%Y-%m-%dT%H:%M:%S")
     daten = {**{k: felder[k] for k in FELDER}, "stand": stand, "quelle": "claude", "liste_hash": h, "version": VERSION}
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
-    tmp.replace(p)
+    atomar.schreiben(p, json.dumps(daten, ensure_ascii=False, indent=1), newline="\n")
     log.info("spielweise gespeichert modus=%s", modus)
     return stand
 

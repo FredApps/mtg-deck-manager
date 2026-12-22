@@ -161,6 +161,18 @@ class Papierdb(unittest.TestCase):
         self.assertEqual(list((Path(self.tmp.name) / "out").glob("*.tmp")), [])
         self.assertIsNotNone(papierdb.lesen()["stand"])
 
+    def test_erneuern(self):
+        """Preis-Lauf holt auch bekannte Karten neu: nach einem Bann gilt die alte Legalitaet nicht weiter."""
+        papierdb.nachladen(["Sol Ring"])
+        db = papierdb.lesen()
+        soll = dict(db["karten"]["Sol Ring"]["legal"])
+        db["karten"]["Sol Ring"]["legal"] = {"commander": "alt"}
+        papierdb.preise._schreiben(papierdb._datei(), db)
+        papierdb.nachladen(["Sol Ring"])
+        self.assertEqual(papierdb.karte("Sol Ring")["legal"], {"commander": "alt"})
+        papierdb.nachladen(["Sol Ring"], erneuern=True)
+        self.assertEqual(papierdb.karte("Sol Ring")["legal"], soll)
+
     def test_arena_name_alias(self):
         """'A-Name' wird als Name gesucht, im Cache aber auch unter der Anfrage gefunden."""
         papierdb.nachladen(["A-Forest"])

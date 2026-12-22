@@ -8,6 +8,7 @@ import re
 import time
 from pathlib import Path
 
+import atomar
 import ergebnisse
 from papierdecks import WINDOWS_GERAET
 
@@ -49,8 +50,6 @@ def schreiben(did: str, modus: str, text: str) -> dict:
     if STEUER.search(text):
         raise ValueError("steuerzeichen")
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".md.tmp")
-    tmp.write_text(text, encoding="utf-8", newline="\n")
-    tmp.replace(p)
+    atomar.schreiben(p, text, newline="\n")
     log.info("notiz gespeichert id=%s laenge=%d", did, len(text))
     return {"ok": True, "stand": _stand(p)}

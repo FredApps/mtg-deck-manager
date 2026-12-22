@@ -61,6 +61,20 @@ class Speichern(unittest.TestCase):
         self.assertIn("Opt", alt[0].read_text(encoding="utf-8"))
         self.assertFalse(list((self.w / "decks").glob("*.tmp")))  # atomar: kein Rest
 
+    def test_stand_zweites_fenster(self):
+        d = {"name": "Testdeck", "format": "Standard", "text": "4 Opt\n"}
+        did = app.deck_speichern(d)[2]
+        datei = self.w / "decks" / f"{did}.txt"
+        neu = {**d, "text": "4 Bolt\n", "ueberschreiben": True}
+        ok, teile, did2 = app.deck_speichern({**neu, "stand": "2000-01-01T00:00:00"})
+        self.assertEqual((ok, did2), (False, None))
+        self.assertIn("anderen Fenster", teile[0][2]["de"])
+        self.assertIn("Opt", datei.read_text(encoding="utf-8"))
+        self.assertEqual(app.deck_speichern({**neu, "stand": app.deck_stand(d, did)})[2], did)
+        datei.unlink()  # anderswo geloescht
+        self.assertIsNone(app.deck_speichern({**neu, "stand": "2000-01-01T00:00:00"})[2])
+        self.assertFalse(datei.exists())
+
     def test_json_lesen_kaputt(self):
         (self.w / "x.json").write_text("{kaputt", encoding="utf-8")
         with self.assertRaises(app.DatenKaputt) as ctx:

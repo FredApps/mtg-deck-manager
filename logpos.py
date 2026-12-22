@@ -83,6 +83,7 @@ def waechter() -> None:
     """Endlosschleife: alle 120 s pruefen, ob sich die Player.log geaendert hat, dann Matches einlesen."""
     import matches  # noqa: PLC0415 - matches importiert dieses Modul
     import mtga_export  # noqa: PLC0415
+    import umbenennen  # noqa: PLC0415
 
     log = logging.getLogger("app")
     pfad = os.path.join(mtga_export.ARENA_LOG_DIR, "Player.log")
@@ -90,7 +91,8 @@ def waechter() -> None:
     while True:
         try:
             st = os.stat(pfad)
-            if (st.st_mtime, st.st_size) != zuletzt:
+            # offenes Umbenennen-Journal: ergebnisse.json nicht anfassen, der Rollback wuerde Neues ueberschreiben
+            if (st.st_mtime, st.st_size) != zuletzt and not umbenennen.offen():
                 r = matches.einlesen_lokal()
                 if not r.get("fehler"):  # bei Fehler nach 120 s erneut versuchen
                     zuletzt = (st.st_mtime, st.st_size)

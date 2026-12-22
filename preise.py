@@ -18,6 +18,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I laesst den Skriptordner weg
+import atomar  # noqa: E402
 import deckbau  # noqa: E402
 import papierregeln  # noqa: E402
 
@@ -95,16 +96,14 @@ def _pfad(name: str) -> Path:
 
 def _lesen_json(p: Path, std: dict) -> dict:
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        return json.loads(atomar.lesen(p))
     except (OSError, ValueError):
         return std
 
 
 def _schreiben(p: Path, obj: dict) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(p)
+    atomar.schreiben(p, json.dumps(obj, ensure_ascii=False, separators=(",", ":")))
 
 
 def _budget() -> float:
@@ -335,7 +334,7 @@ def aktualisieren() -> dict:
     try:  # Papier-Kartendaten (Bilder, Regeln) fuer die Papier-Decks; darf Preise nie kippen
         import papierdb
 
-        papierdb.nachladen(sorted(_deckkarten(ROOT, nur_papier=True)))
+        papierdb.nachladen(sorted(_deckkarten(ROOT, nur_papier=True)), erneuern=True)
     except Exception as e:  # noqa: BLE001
         log.warning("papierdb nachladen: %s", type(e).__name__)
     ohne = sum(1 for v in karten.values() if v["eur"] is None)

@@ -10,6 +10,7 @@ import threading
 import time
 from pathlib import Path
 
+import atomar
 import meta
 
 VERSION = "1.3.2"
@@ -57,10 +58,7 @@ def lesen_roh(modus: str = "arena") -> dict:
 
 
 def schreiben_roh(daten: dict, modus: str = "arena") -> None:
-    p = _datei(modus)
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(p)
+    atomar.schreiben(_datei(modus), json.dumps(daten, ensure_ascii=False, indent=1))
 
 
 def offen_lesen_roh() -> dict:
@@ -70,9 +68,7 @@ def offen_lesen_roh() -> dict:
 
 
 def offen_schreiben_roh(daten: dict) -> None:
-    tmp = OFFEN.with_name(OFFEN.name + ".tmp")
-    tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(OFFEN)
+    atomar.schreiben(OFFEN, json.dumps(daten, ensure_ascii=False, indent=1))
 
 
 def lesen(modus: str = "arena") -> dict:

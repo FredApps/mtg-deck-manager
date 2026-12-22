@@ -8,9 +8,13 @@ EN: Own paper cards, written atomically; n 0..999, 0 removes; prices from preise
 import json
 import logging
 import re
+import sys
 import threading
 from datetime import date
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I laesst den Skriptordner weg
+import atomar  # noqa: E402
 
 VERSION = "1.1.0"
 DATEI = Path(__file__).resolve().parent / "papier_sammlung.json"  # Tests lenken das um
@@ -45,21 +49,14 @@ def _n(v) -> int:
 
 
 def _roh() -> dict:
-    d = json.loads(DATEI.read_text(encoding="utf-8"))
+    d = json.loads(atomar.lesen(DATEI))
     if not isinstance(d["karten"], dict):
         raise ValueError("karten")
     return d
 
 
-def lesbar() -> bool:
-    """False, wenn die Datei existiert, aber unlesbar ist: dann nie ueberschreiben."""
-    try:
-        _roh()
-    except FileNotFoundError:
-        return True
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
-    return True
+def _sauber(k: dict) -> dict:
+    return {n: m for n, v in k.items() if isinstance(n, str) and (m := _n(v))}
 
 
 def lesen() -> dict:
@@ -68,7 +65,7 @@ def lesen() -> dict:
         k = d["karten"]
     except (OSError, ValueError, KeyError, TypeError):
         return {"stand": None, "karten": {}}
-    return {"stand": d.get("stand"), "karten": {n: m for n, v in k.items() if isinstance(n, str) and (m := _n(v))}}
+    return {"stand": d.get("stand"), "karten": _sauber(k)}
 
 
 class Unlesbar(OSError):
@@ -80,16 +77,19 @@ class Unlesbar(OSError):
     }
 
 
-def _pruefen() -> None:
-    if not lesbar():
-        raise Unlesbar("unlesbar")
+def _bestand() -> dict:
+    """Karten als Grundlage zum Schreiben: genau einmal lesen. Fehlt = leer, sonst Unlesbar (nie ueberschreiben)."""
+    try:
+        return _sauber(_roh()["karten"])
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise Unlesbar("unlesbar") from e
 
 
 def _schreiben(karten: dict) -> dict:
     out = {"stand": date.today().isoformat(), "karten": dict(sorted(karten.items()))}
-    tmp = DATEI.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(DATEI)
+    atomar.schreiben(DATEI, json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     LOG.info("gespeichert: %d Karten", len(karten))
     return out
 
@@ -97,8 +97,7 @@ def _schreiben(karten: dict) -> dict:
 def setzen(neu: dict) -> dict:
     """Ersetzt Mengen {name: n}; n 0 entfernt. Liefert lesen()."""
     with _lock:
-        _pruefen()
-        k = lesen()["karten"]
+        k = _bestand()
         for name, v in neu.items():
             k[name] = _n(v)
         _schreiben({n: m for n, m in k.items() if m})
@@ -108,8 +107,7 @@ def setzen(neu: dict) -> dict:
 def plus(neu: dict) -> dict:
     """Addiert Mengen {name: n} (Summe hoechstens 999). Liefert lesen()."""
     with _lock:
-        _pruefen()
-        k = lesen()["karten"]
+        k = _bestand()
         for name, v in neu.items():
             k[name] = _n(k.get(name, 0) + _n(v))
         _schreiben({n: m for n, m in k.items() if m})

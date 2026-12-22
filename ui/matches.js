@@ -163,7 +163,12 @@
     const hinw = h("p", { class: "hint", role: "status" }, nurLogFuer === d.id ? l.nurLog : "");
     const weg = function () {
       const alt = d.bilanz || [];
-      d.bilanz = alt.slice(0, -1);
+      const i = alt.findLastIndex((x) => !(x[2] && x[2].q === "log")); // wie der Server: nur Handeinträge
+      if (i < 0) {
+        nurLogFuer = d.id;
+        return DM.refresh();
+      }
+      d.bilanz = alt.filter((_, k) => k !== i);
       DM.refresh();
       U().spaeter(
         l.gel,

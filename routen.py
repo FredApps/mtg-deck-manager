@@ -284,7 +284,7 @@ def p_deck(d):
         ok, teile, did = A.deck_speichern(d)
     finally:
         A.lock.release()
-    return (200 if did else 400), {"ok": ok, "teile": teile, "id": did}
+    return (200 if did else 400), {"ok": ok, "teile": teile, "id": did, "stand": did and A.deck_stand(d, did)}
 
 
 def p_kopieren(d):
@@ -504,3 +504,21 @@ for _m in (
 ):
     GET.update(_m.GET)
     POST.update(_m.POST)
+
+# Diese Routen schreiben Decks oder Ergebnisse. Bei offenem Umbenennen-Journal wuerde der Rollback das Neue
+# ueberschreiben. Umbenennen, Loeschen und Arena-Import pruefen das selbst.
+SCHREIBT = {"/api/deck", "/api/deck/kopieren", "/api/deck/spielweise", "/api/notiz", "/api/match",
+            "/api/match/zuordnen", "/api/matches/einlesen", "/api/bauen", "/api/bauen/neo", "/api/bauen/go",
+            "/api/bauen/pc"}  # fmt: skip
+GESPERRT = {
+    "de": "Ein Umbenennen wurde abgebrochen. Programm neu starten (repariert das), bis dahin wird nichts gespeichert. Hilft das nicht: logs\\app.log nennt die Datei im Weg.",
+    "en": "A rename was interrupted. Restart the program (this repairs it); until then nothing is saved. If that does not help, logs\\app.log names the blocking file.",
+}
+
+
+def gesperrt(pfad: str):
+    """Ersatz-Route (409), wenn pfad schreiben wuerde und ein Journal offen ist; sonst None."""
+    if pfad not in SCHREIBT or not routen_deck.umbenennen_offen():
+        return None
+    antwort = {"ok": False, "id": None, "bilanz": None, "fehler": GESPERRT, "teile": [["Deck", False, GESPERRT]]}
+    return lambda _d: (409, antwort)

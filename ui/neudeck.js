@@ -44,6 +44,8 @@
       zuVorlage: "aus Vorlage:",
       zuGen: "aus Rohfassung (kein Meta-Deck)",
       zuLeer: "leer gestartet",
+      zuEntwurf: "aus Entwurf",
+      verwerfen: "Vorhandenen Text im Editor verwerfen?",
       fehlt: "Fehlende Wildcards:",
       wahlO: "Nur meine",
       wahlW: "Mit Wildcards",
@@ -89,6 +91,8 @@
       zuVorlage: "from template:",
       zuGen: "from a raw draft (not a meta deck)",
       zuLeer: "started empty",
+      zuEntwurf: "from draft",
+      verwerfen: "Discard the existing text in the editor?",
       fehlt: "Missing wildcards:",
       wahlO: "Owned only",
       wahlW: "With wildcards",
@@ -156,7 +160,12 @@
     st = h("p", { id: "nvSt", role: "status" }),
     liste = h("div", { id: "nvList" });
   const vonTxt = h("span"),
-    aendern = h("button", { type: "button", class: "lang", id: "nvAend", onclick: () => aufklappen() });
+    aendern = h("button", {
+      type: "button",
+      class: "lang",
+      id: "nvAend",
+      onclick: () => (!E.text().trim() || confirm(t().verwerfen)) && aufklappen(), // Text nur nach Rueckfrage verwerfen
+    });
   const kopf = h("div", { class: "row nvk" }, titel, leerKnopf);
   const body = h(
     "div",
@@ -274,7 +283,7 @@
       k = typeof n.farben === "string" ? n.farben || "C" : farbKey(),
       s = n.stufe ? +String(n.stufe).replace(/\D/g, "") || stufe : stufe,
       teile = [k === "auto" ? x.auto : NAME[k] || k, buch() + s, n.strategie || strat || x.stratStd];
-    teile.push(zusammen.art === "vorlage" ? x.zuVorlage + " " + zusammen.name : zusammen.art === "gen" ? x.zuGen : x.zuLeer);
+    teile.push(zusammen.art === "vorlage" ? x.zuVorlage + " " + zusammen.name : zusammen.art === "gen" ? x.zuGen : zusammen.art === "entwurf" ? x.zuEntwurf : x.zuLeer);
     if (zusammen.art === "gen" && zusammen.name) teile.push(zusammen.name);
     return teile.join(", ");
   };
@@ -489,6 +498,10 @@
     einklappen("vorlage", v.anzeige, j.name);
   };
 
+  // wiederhergestellter Entwurf (editor.js): direkt Schritt 2, Text bleibt
+  host.addEventListener("entwurf", ({ detail: d }) =>
+    einklappen("entwurf", "", { farben: d.farb === "C" ? "" : d.farb || undefined, strategie: d.strat, stufe: d.stufe }),
+  );
   E.on("open", () => {
     const neu = E.offen() === null;
     host.hidden = !neu;

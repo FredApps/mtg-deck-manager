@@ -5,6 +5,7 @@ Start: python -I _test\\test_notizen.py
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -80,6 +81,24 @@ class Notizen(unittest.TestCase):
             notizen.schreiben("a", "arena", "GEHEIMTEXT")
         self.assertIn("id=a laenge=10", lg.output[0])
         self.assertNotIn("GEHEIMTEXT", "".join(lg.output))
+
+    def test_gleichzeitige_schreiber(self):
+        fehler = []
+
+        def lauf():
+            try:
+                for _ in range(25):
+                    notizen.schreiben("a", "arena", "y" * 2000)
+            except OSError as e:
+                fehler.append(type(e).__name__)
+
+        faeden = [threading.Thread(target=lauf) for _ in range(6)]
+        for f in faeden:
+            f.start()
+        for f in faeden:
+            f.join()
+        self.assertEqual(fehler, [])
+        self.assertEqual(notizen.lesen("a", "arena")["text"], "y" * 2000)
 
     def test_kein_tmp_zurueck(self):
         notizen.schreiben("a", "arena", "x")
