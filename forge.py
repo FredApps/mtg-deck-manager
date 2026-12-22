@@ -1,10 +1,12 @@
-"""Forge 1.2.0: Deck nach Forge exportieren und KI-Testspiele gegen Meta-Decks laufen lassen.
+"""Forge 1.3.0: Deck nach Forge exportieren und KI-Testspiele gegen Meta-Decks laufen lassen.
 DE: Forge (freie MTG-Engine) liegt in FORGE_DIR (Umgebungsvariable MTG_FORGE_DIR, sonst forge\\ im Projektordner). Ohne
     Forge (z. B. auf go) ist alles aus. Decks werden als DM-*.dck in den Forge-Deckordner geschrieben (Praefix trennt
-    von eigenen Forge-Decks), simulieren() startet je Gegner forge-sim.cmd (Liste, keine Shell) in einem Hintergrund-
+    von eigenen Forge-Decks), simulieren() startet je Gegner Forge ohne Fenster (Liste, keine Shell) in einem Hintergrund-
     Thread (einer gleichzeitig) und legt den Endstand nach out\\forge_sim.json. Routen: GET /api/forge/status,
     POST /api/forge/export, POST /api/forge/sim. Log nur Anzahlen und Laufzeiten.
 EN: Exports a deck to Forge and runs AI test games against meta decks (background thread, one run at a time).
+    1.3.0: works with a stock Forge: deck folder from forge.profile.properties, else %APPDATA%\\Forge; Java 17+ from
+    JAVA_HOME or PATH. An own forge-sim.cmd in the Forge folder still wins.
     Forge AI plays Forge AI: shows tendencies, not your own play. Without Forge everything is off.
 Aufruf / usage: python -I forge.py  (Selbsttest)  |  import forge; forge.simulieren("arena", deck_id, None, 10)
 """
@@ -13,6 +15,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -21,7 +24,7 @@ from pathlib import Path
 import deckbau
 import ergebnisse
 
-VERSION = "1.2.0"  # 1.2.0: Ordner brawl/commander, keine Simulation; 1.1.0: [Commander]
+VERSION = "1.3.0"  # 1.3.0: normale Forge-Installation; 1.2.0: Ordner brawl/commander; 1.1.0: [Commander]
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out" / "forge_sim.json"
 META = HERE / "decks" / "meta"
@@ -42,17 +45,47 @@ def forge_dir() -> Path:
     return Path(os.environ.get("MTG_FORGE_DIR") or HERE / "forge")
 
 
-def _sim_cmd() -> Path:
-    return forge_dir() / "forge-sim.cmd"
+def _jar() -> Path | None:
+    return max(forge_dir().glob("forge-gui-desktop*.jar"), key=lambda p: p.stat().st_mtime, default=None)
+
+
+def _sim_cmd() -> list[str] | None:
+    """Befehl fuer die Simulation: eigene forge-sim.cmd, sonst Java aus JAVA_HOME oder PATH; None ohne beides."""
+    eigen = forge_dir() / "forge-sim.cmd"
+    if eigen.is_file():
+        return [str(eigen)]
+    java = Path(os.environ.get("JAVA_HOME") or "") / "bin" / "java.exe"
+    java = str(java) if os.environ.get("JAVA_HOME") and java.is_file() else shutil.which("java")
+    jar = _jar()
+    if not java or not jar:
+        return None
+    # Schalter wie in Forges eigener forge.cmd, dazu headless
+    schalter = ["-Xmx4096m", "-Djava.awt.headless=true", "-Dio.netty.tryReflectionSetAccessible=true"]
+    return [java, *schalter, "-Dfile.encoding=UTF-8", "-jar", jar.name, "sim"]
+
+
+def _profil() -> dict:
+    """forge.profile.properties (Java-Properties: Backslash maskiert) -> {Schluessel: Wert}; fehlt sie, leer."""
+    try:  # latin-1 wie Java Properties.load, sonst andere Ordner bei Umlauten
+        zeilen = (forge_dir() / "forge.profile.properties").read_text(encoding="latin-1").splitlines()
+    except OSError:
+        return {}
+    paare = (z.split("=", 1) for z in zeilen if "=" in z and not z.lstrip().startswith(("#", "!")))
+    return {k.strip(): re.sub(r"\\(.)", r"\1", v).strip() for k, v in paare}
 
 
 def _deckordner(fmt: str = "") -> Path:
     """Forge trennt die Deckordner nach Spielart: Kommandeur-Decks liegen in brawl bzw. commander."""
-    return forge_dir() / "user" / "decks" / ORDNER.get(fmt, "constructed")
+    p = _profil()  # Reihenfolge und Standard wie ForgeProfileProperties.java; relative Pfade gelten ab dem Forge-Ordner
+    nutzer = p.get("userDir") or Path(os.environ.get("APPDATA") or Path.home() / ".forge") / "Forge"
+    decks = forge_dir() / (p.get("decksDir") or Path(nutzer) / "decks")
+    if fmt not in ORDNER and p.get("decksConstructedDir"):
+        return forge_dir() / p["decksConstructedDir"]
+    return decks / ORDNER.get(fmt, "constructed")
 
 
 def installiert() -> bool:
-    return _sim_cmd().is_file() and any(forge_dir().glob("forge-gui-desktop*.jar")) and os.name == "nt"
+    return _jar() is not None and os.name == "nt"
 
 
 def _fehler(de: str, en: str) -> dict:
@@ -124,7 +157,7 @@ def parse_ausgabe(text: str) -> dict:
 
 
 def _lauf(a: str, b: str, partien: int) -> dict:
-    cmd = [str(_sim_cmd()), "-d", a, b, "-n", str(partien), "-q"]
+    cmd = [*(_sim_cmd() or ["java"]), "-d", a, b, "-n", str(partien), "-q"]
     try:
         p = subprocess.Popen(  # noqa: S603 - Liste, Namen nur aus geprueften IDs
             cmd,
@@ -146,8 +179,8 @@ def _lauf(a: str, b: str, partien: int) -> dict:
         return _fehler("Forge-Lauf abgebrochen (Zeitlimit)", "Forge run stopped (time limit)")
     if p.returncode:
         return _fehler(
-            f"Forge endete mit Code {p.returncode} (Java fehlt?)",
-            f"Forge exited with code {p.returncode} (Java missing?)",
+            f"Forge endete mit Code {p.returncode} (Java 17 oder neuer?)",
+            f"Forge exited with code {p.returncode} (Java 17 or newer?)",
         )
     return parse_ausgabe(out.decode("utf-8", "replace"))
 
@@ -218,7 +251,7 @@ def simulieren(modus: str, deck_id: str, gegner_ids: list | None, partien: int, 
             return 400
     except OSError:
         return 400
-    if not installiert():
+    if not installiert() or not _sim_cmd():
         return 503
     gegner = list(dict.fromkeys(gegner_ids))
     with _LOCK:
@@ -266,7 +299,7 @@ def p_sim(d):
     msg = {
         400: _fehler("Eingabe ungültig.", "Invalid input."),
         409: _fehler("Es läuft schon ein Forge-Test.", "A Forge test is already running."),
-        503: _fehler("Forge ist nicht installiert.", "Forge is not installed."),
+        503: _fehler("Forge oder Java 17+ nicht gefunden.", "Forge or Java 17+ not found."),
     }
     return code, msg[code]
 

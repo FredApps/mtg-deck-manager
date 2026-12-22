@@ -11,7 +11,8 @@ It runs on your own PC, opens in its own Edge window and listens on `127.0.0.1` 
 - **Planning:** craft plan, rotation, mana calculator, opening-hand simulation and set overview.
 - **Matches:** results from the Arena log or by hand, win rate per opponent archetype.
 - **Paper:** separate decks and collection, prices in EUR through Scryfall, shopping list.
-- **Optional:** AI test games with [Forge](https://github.com/Card-Forge/forge), play guides written by the Claude Code CLI.
+- **Forge:** export decks to [Forge](https://github.com/Card-Forge/forge) and run AI test games against meta decks.
+- **Optional:** play guides written by the Claude Code CLI.
 
 ## Read this first
 
@@ -48,7 +49,13 @@ The export updates the counts in `anchors.json` after each run. It needs a colle
 
 ## Optional parts
 
-- **Forge:** set the environment variable `MTG_FORGE_DIR` to a folder with the Forge desktop build and a `forge-sim.cmd` that passes its arguments to `forge sim`.
+- **Forge:** point the environment variable `MTG_FORGE_DIR` to your Forge desktop folder, then restart the Deck Manager:
+
+  ```
+  setx MTG_FORGE_DIR "C:\Games\Forge"
+  ```
+
+  "To Forge" saves the deck as `DM-<name>.dck` in Forge's deck folder; Standard, Commander and Brawl decks go to the matching subfolder. Restart Forge if the deck does not show up. The app reads your `forge.profile.properties` and otherwise uses `%APPDATA%\Forge\decks`. AI test games need Java 17 or newer in `JAVA_HOME` or PATH and work for 60-card decks; a `forge-sim.cmd` of your own in the Forge folder takes precedence. Tested with Forge 2.0.16.
 - **Images:** the repository has no card art, logos or mana symbols. Add your own in `assets/assets.js`.
 
 ## Tests
@@ -78,7 +85,8 @@ Lokaler Deck-Manager für MTG Arena und Papier-Magic unter Windows. Er läuft au
 - **Planen:** Craft-Plan, Rotation, Mana-Rechner, Starthand-Simulation und Set-Übersicht.
 - **Matches:** Ergebnisse aus dem Arena-Log oder von Hand, Siegquote je Gegner-Archetyp.
 - **Papier:** eigene Decks und Sammlung, Preise in EUR über Scryfall, Einkaufsliste.
-- **Optional:** KI-Testspiele mit [Forge](https://github.com/Card-Forge/forge), Spielanleitungen über die Claude Code CLI.
+- **Forge:** Decks nach [Forge](https://github.com/Card-Forge/forge) exportieren und KI-Testspiele gegen Meta-Decks laufen lassen.
+- **Optional:** Spielanleitungen über die Claude Code CLI.
 
 ### Bitte zuerst lesen
 
@@ -110,7 +118,7 @@ Der Export aktualisiert die Anzahlen in `anchors.json` nach jedem Lauf. Er brauc
 
 ### Optionale Teile
 
-- **Forge:** Umgebungsvariable `MTG_FORGE_DIR` auf einen Ordner mit der Forge-Desktop-Fassung und einer `forge-sim.cmd` setzen, die ihre Argumente an `forge sim` weitergibt.
+- **Forge:** Umgebungsvariable `MTG_FORGE_DIR` auf deinen Forge-Ordner setzen (Befehl siehe oben), dann den Deck-Manager neu starten. „Nach Forge“ speichert das Deck als `DM-<Name>.dck` im Deckordner von Forge; Standard-, Commander- und Brawl-Decks landen im passenden Unterordner. Starte Forge neu, falls das Deck nicht erscheint. Die App liest deine `forge.profile.properties` und nimmt sonst `%APPDATA%\Forge\decks`. KI-Testspiele brauchen Java 17 oder neuer in `JAVA_HOME` oder PATH und laufen mit 60-Karten-Decks; eine eigene `forge-sim.cmd` im Forge-Ordner hat Vorrang. Getestet mit Forge 2.0.16.
 - **Bilder:** Das Repository enthält keine Kartenbilder, Logos oder Mana-Symbole. Eigene Bilder trägst du in `assets/assets.js` ein.
 
 ### Tests

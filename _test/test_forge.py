@@ -1,10 +1,11 @@
-"""test_forge 1.0.0: Forge-Export und Ausgabe-Parser ohne echten Forge-Lauf. Start: python -I _test\\test_forge.py"""
+"""test_forge 1.1.0: Forge-Export und Ausgabe-Parser ohne echten Forge-Lauf. Start: python -I _test\\test_forge.py"""
 
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ergebnisse  # noqa: E402
@@ -47,6 +48,7 @@ class T(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=forge.HERE / "_test") as t:
             alt = os.environ.get("MTG_FORGE_DIR")
             os.environ["MTG_FORGE_DIR"] = t
+            (Path(t) / "forge.profile.properties").write_text("userDir=user\n", encoding="utf-8")  # nie nach %APPDATA%
             try:
                 forge._schreibe_dck("DM-k", {"A": 1}, {"K": 1}, "Brawl")
                 forge._schreibe_dck("DM-c", {"A": 1}, {"K": 1}, "Commander")
@@ -71,6 +73,33 @@ class T(unittest.TestCase):
                     del os.environ["MTG_FORGE_DIR"]
                 else:
                     os.environ["MTG_FORGE_DIR"] = alt
+
+    def test_normale_installation(self):
+        """Ohne forge-sim.cmd und ohne Profil: Decks unter APPDATA/Forge, Java aus JAVA_HOME; Profil geht vor."""
+        with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ):
+            f, java = Path(t) / "Forge App", Path(t) / "jre" / "bin" / "java.exe"
+            f.mkdir()
+            java.parent.mkdir(parents=True)
+            java.touch()
+            os.environ.update(MTG_FORGE_DIR=str(f), APPDATA=str(Path(t) / "Roaming"), JAVA_HOME=str(Path(t) / "jre"))
+            self.assertFalse(forge.installiert())
+            (f / "forge-gui-desktop-2.0.16-jar-with-dependencies.jar").touch()
+            self.assertTrue(forge.installiert())
+            cmd = forge._sim_cmd()
+            self.assertEqual((cmd[0], cmd[-1]), (str(java), "sim"))
+            decks = Path(t) / "Roaming" / "Forge" / "decks"
+            self.assertEqual(forge._deckordner("Standard"), decks / "constructed")
+            self.assertEqual(forge._deckordner("Brawl"), decks / "brawl")
+            profil = f / "forge.profile.properties"
+            profil.write_text("# x=y\nuserDir=D:\\\\Forge Daten\\\\\ndecksDir=\n", encoding="utf-8")
+            self.assertEqual(forge._deckordner("Commander"), Path(r"D:\Forge Daten\decks\commander"))
+            profil.write_bytes("decksDir=D:/Jürgen\n".encode("latin-1"))
+            self.assertEqual(forge._deckordner("Brawl"), Path("D:/Jürgen/brawl"))
+            profil.write_text("decksDir=E:/d\ndecksConstructedDir=E:/c\n", encoding="utf-8")
+            self.assertEqual(forge._deckordner("Standard"), Path("E:/c"))
+            self.assertEqual(forge._deckordner("Brawl"), Path("E:/d/brawl"))
+            (f / "forge-sim.cmd").touch()
+            self.assertEqual(forge._sim_cmd(), [str(f / "forge-sim.cmd")])
 
     def test_parser(self):
         r = forge.parse_ausgabe(AUSGABE)
