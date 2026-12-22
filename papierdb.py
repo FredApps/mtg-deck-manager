@@ -160,6 +160,9 @@ def nachladen(namen, erneuern: bool = False) -> dict:
 
 
 def _nachladen(namen, erneuern: bool) -> dict:
+    d = preise._lesen_strikt(_datei())  # unlesbar: nichts holen, nichts ueberschreiben
+    if d and not isinstance(d.get("karten"), dict):
+        raise OSError("unlesbar")
     db = lesen()
     k = db["karten"]
     wunsch = {n.strip() for n in namen if isinstance(n, str) and 0 < len(n.strip()) <= 150}

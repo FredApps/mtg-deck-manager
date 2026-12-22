@@ -71,6 +71,15 @@ class Regeln(unittest.TestCase):
         f, _ = pr.pruefen("Standard", {"Nix": 4, "Swamp": 56}, {}, KARTEN)
         self.assertEqual(f, [])
 
+    def test_unbekannt_auch_bei_vielen_kopien(self):
+        """Karte ohne Daten (z. B. offline): keine Kopiezahl-Meldung, auch nicht in Commander."""
+        f, _ = pr.pruefen("Standard", {"Relentless Rats": 10, "Swamp": 50}, {}, KARTEN)
+        self.assertEqual(f, [])
+        f, _ = self.cmd(["Rot"], {"Nix": 2})
+        self.assertEqual(f, [])
+        f, _ = pr.pruefen("Standard", {"Opt": 5, "Swamp": 55}, {}, KARTEN)
+        self.assertEqual(texte(f), "Opt: 5 Kopien, höchstens 4.")  # bekannte Karte bleibt begrenzt
+
     def cmd(self, kmd, main_extra=None, rest=None):
         main = {"Swamp": 99 - sum((main_extra or {}).values()) - (len(kmd) - 1)} | (main_extra or {})
         return pr.pruefen("Commander", main, dict.fromkeys(kmd, 1), KARTEN)

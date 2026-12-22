@@ -198,6 +198,17 @@ class Papierdb(unittest.TestCase):
         self.assertEqual(r["neu"], 1)
         self.assertEqual(LOGG["namen"], ["Sol Ring"])
 
+    def test_unlesbarer_cache_wird_nicht_ueberschrieben(self):
+        """Kaputte papier_karten.json: nichts holen und nichts schreiben, sonst waeren die alten Karten weg."""
+        p = papierdb._datei()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("{kaputt", encoding="utf-8")
+        with self.assertRaises(OSError):
+            papierdb.nachladen(["Sol Ring"])
+        self.assertEqual(p.read_text(encoding="utf-8"), "{kaputt")
+        self.assertEqual(LOGG["namen"], [])  # kein Netzaufruf
+        self.assertEqual(papierdb.lesen()["karten"], {})
+
     def test_preise_lesen_fuellt_auf(self):
         papierdb.nachladen(["Sol Ring"])
         (Path(self.tmp.name) / "out" / "preise.json").write_text(

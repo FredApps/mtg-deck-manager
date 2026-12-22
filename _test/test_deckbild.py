@@ -83,6 +83,15 @@ class T(unittest.TestCase):
         self.assertEqual(self.hole(), (200, deckbild.LEER))
         self.assertFalse((self.t / "out" / "bilder").exists())
 
+    def test_unlesbare_deckbilder_nicht_ueberschreiben(self):
+        """Kaputte deckbilder.json: kein Scryfall-Aufruf, und die Datei bleibt unveraendert."""
+        (self.t / "out").mkdir()
+        liste = self.t / "out" / "deckbilder.json"
+        liste.write_text("{kaputt", encoding="utf-8")
+        self.assertEqual(self.hole(), (200, deckbild.LEER))
+        self.http.assert_not_called()
+        self.assertEqual(liste.read_text(encoding="utf-8"), "{kaputt")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,8 +6,10 @@ EN: Fetches the cheapest print per card name (EUR) into out\\preise.json and swa
     out\\papier_standard.json. Deck cards outside Standard use /cards/collection. Only card names leave the PC.
 """
 
+import http.client
 import json
 import logging
+import math
 import sys
 import threading
 import time
@@ -85,8 +87,13 @@ def _http(pfad: str, daten: dict | None = None) -> dict:
                 warte = float(e.headers.get("Retry-After") or 1)
             except ValueError:
                 warte = 1.0
+            if not math.isfinite(warte):  # nan/inf: wie fehlend
+                warte = 1.0
+            warte = min(max(warte, 0.0), 60.0)  # negativ oder zu gross: nie time.sleep(<0)
             log.warning("scryfall 429, warte %.1f s", warte)
-            time.sleep(min(warte, 60))
+            time.sleep(warte)
+        except http.client.HTTPException as e:  # abgebrochene Antwort (IncompleteRead) wie offline
+            raise OSError("Antwort unvollstaendig") from e
     raise OSError("unerreichbar")
 
 
@@ -99,6 +106,19 @@ def _lesen_json(p: Path, std: dict) -> dict:
         return json.loads(atomar.lesen(p))
     except (OSError, ValueError):
         return std
+
+
+def _lesen_strikt(p: Path) -> dict:
+    """Wie _lesen_json, aber vorhanden und unlesbar -> OSError: Schreiber ueberschreiben dann nichts."""
+    try:
+        d = json.loads(atomar.lesen(p))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        raise OSError("unlesbar") from e
+    if not isinstance(d, dict):
+        raise OSError("kein Objekt")
+    return d
 
 
 def _schreiben(p: Path, obj: dict) -> None:
