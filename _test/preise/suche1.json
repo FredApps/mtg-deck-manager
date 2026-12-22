@@ -1,0 +1,8 @@
+{"object":"list","has_more":true,"next_page":"@BASE@/cards/search?page=2","data":[
+{"name":"Opt","set":"fdn","collector_number":"1","rarity":"common","cmc":1.0,"colors":["U"],"type_line":"Instant","prices":{"eur":"0.30"},"legalities":{"standard":"legal","pioneer":"legal"}},
+{"name":"Opt","set":"abc","collector_number":"2","rarity":"common","cmc":1.0,"mana_cost":"{U}","colors":["U"],"color_identity":["U"],"type_line":"Instant","prices":{"eur":"0.10"},"legalities":{"standard":"legal","pioneer":"legal","modern":"legal","commander":"legal"}},
+{"name":"Opt","set":"foil","collector_number":"3","rarity":"common","cmc":1.0,"colors":["U"],"type_line":"Instant","prices":{"eur":null},"legalities":{"standard":"legal","pioneer":"legal"}},
+{"name":"Bolt","set":"fdn","collector_number":"9","rarity":"common","cmc":1.0,"colors":["R"],"type_line":"Instant","prices":{"eur":null},"legalities":{"standard":"legal","pioneer":"legal"}},
+{"name":"Forest","oracle_text":"","set":"fdn","collector_number":"280","rarity":"common","cmc":0.0,"colors":[],"type_line":"Basic Land - Forest","prices":{"eur":"0.05"},"legalities":{"standard":"legal","pioneer":"legal"}},
+{"name":"Gate Town","set":"fdn","collector_number":"270","rarity":"uncommon","cmc":0.0,"colors":[],"type_line":"Land - Gate","prices":{"eur":"0.40"},"legalities":{"standard":"legal","pioneer":"legal"}}
+]}

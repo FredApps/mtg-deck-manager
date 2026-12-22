@@ -1,0 +1,172 @@
+"""Test v1.0.0 Sync von mehreren PCs (1.10.0): pcs.json pruefen, Sync je PC mit eigenem Host/Ordner,
+lokaler PC ohne ssh, Vermerk "neuester Sync gewinnt", Kartendatenbank der lokalen Installation.
+Gefaelschtes run, Temp-Ordner, keine echte Registry noetig: python -I _test\test_pcs.py
+"""
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parent))
+import app  # noqa: E402
+import mtga_export  # noqa: E402
+import pcs  # noqa: E402
+import routen  # noqa: E402
+
+LAPTOP = {"name": "laptop2", "host": "laptop2", "ordner": r"C:\MTG\export", "python": r"py\python.exe", "label": "Laptop 2"}
+
+
+class Basis(unittest.TestCase):
+    def setUp(self):
+        (HIER / "pcs").mkdir(exist_ok=True)
+        self.tmp = tempfile.TemporaryDirectory(dir=HIER / "pcs")
+        self.t = Path(self.tmp.name)
+        (self.t / "out").mkdir()
+        self.alt = app.HERE, app.run, app.auf_go, pcs.HERE, os.environ.get("COMPUTERNAME")
+        app.HERE = pcs.HERE = str(self.t)
+        app.auf_go = lambda: False
+        os.environ["COMPUTERNAME"] = "ZENTRALE"
+        self.befehle = []
+
+        def run(cmd, timeout=60):
+            self.befehle.append(cmd)
+            if cmd[0] == "scp" and Path(cmd[-1]).name.startswith("von-"):  # Sammlung holen
+                for e in ("json", "txt", "csv"):
+                    (Path(cmd[-1]) / f"mtga_collection.{e}").write_text("neu", encoding="utf-8")
+            return 0, ""
+
+        app.run = run
+
+    def tearDown(self):
+        app.HERE, app.run, app.auf_go, pcs.HERE, name = self.alt
+        if name is None:
+            os.environ.pop("COMPUTERNAME", None)
+        else:
+            os.environ["COMPUTERNAME"] = name
+        self.tmp.cleanup()
+
+    def liste(self, daten):
+        (self.t / "pcs.json").write_text(json.dumps(daten), encoding="utf-8")
+
+
+class Liste(Basis):
+    def test_ohne_datei_leer(self):
+        self.assertEqual(pcs.liste(), [])
+
+    def test_gueltig_und_standardwerte(self):
+        self.liste([LAPTOP, {"name": "pc3", "host": "pc3", "ordner": "D:\\mtga"}])
+        l = pcs.liste()
+        self.assertEqual([p["name"] for p in l], ["laptop2", "pc3"])
+        self.assertEqual((l[1]["python"], l[1]["label"]), (r"py64\python.exe", "pc3"))
+
+    def test_ungueltige_fallen_weg(self):
+        boese = [
+            {**LAPTOP, "ordner": r"C:\x && del *"},  # Befehl in der ssh-Zeile
+            {**LAPTOP, "ordner": r"C:\mit leer"},  # Leerzeichen brechen scp/cd
+            {**LAPTOP, "ordner": r"C:\a\..\b"},
+            {**LAPTOP, "host": "-oProxyCommand=x"},  # ssh-Option statt Host
+            {**LAPTOP, "python": "python.exe & x"},
+            {**LAPTOP, "name": "../x"},
+            {**LAPTOP, "name": "neo"},  # reserviert: dieser PC
+            {**LAPTOP, "label": "<b>"},
+            "kein dict",
+        ]
+        self.liste([*boese, LAPTOP, LAPTOP])  # doppelte: nur der erste
+        self.assertEqual([p["name"] for p in pcs.liste()], ["laptop2"])
+
+    def test_kaputte_datei(self):
+        (self.t / "pcs.json").write_text("{kaputt", encoding="utf-8")
+        self.assertEqual(pcs.liste(), [])
+
+
+class Sync(Basis):
+    def test_weiterer_pc_ueber_ssh_mit_eigenem_ordner(self):
+        self.liste([LAPTOP])
+        ok, _ = app.sammlung("laptop2")
+        self.assertTrue(ok)
+        self.assertEqual(self.befehle[0][-1], "laptop2:C:/MTG/export/")
+        self.assertEqual(self.befehle[1][:1] + self.befehle[1][-2:], ["ssh", "laptop2", r"cd /d C:\MTG\export && py\python.exe -I mtga_export.py"])
+        self.assertEqual((self.t / "out" / "mtga_collection.json").read_text(encoding="utf-8"), "neu")
+        self.assertEqual(pcs.stand(str(self.t))["pc"], "laptop2")
+
+    def test_neuester_sync_gewinnt(self):
+        self.liste([LAPTOP, {**LAPTOP, "name": "pc3", "host": "pc3"}])
+        app.sammlung("laptop2")
+        app.sammlung("pc3")
+        self.assertEqual(pcs.stand(str(self.t))["pc"], "pc3")
+
+    def test_eigener_pc_lokal_ohne_ssh(self):
+        self.liste([LAPTOP])
+        os.environ["COMPUTERNAME"] = "LAPTOP2"
+        ok, _ = app.sammlung("laptop2")
+        self.assertTrue(ok)
+        self.assertEqual(len(self.befehle), 1)
+        self.assertTrue(self.befehle[0][-1].endswith("mtga_export.py"))
+        self.assertEqual(pcs.stand(str(self.t))["pc"], "laptop2")
+
+    def test_unbekannter_pc(self):
+        ok, msg = app.sammlung("gibtsnicht")
+        self.assertFalse(ok)
+        self.assertIn("pcs.json", msg)
+        self.assertEqual(self.befehle, [])
+
+    def test_matches_vom_weiteren_pc(self):
+        self.liste([LAPTOP])
+        app.matches_holen("laptop2")
+        self.assertEqual(self.befehle[0][0], "ssh")
+        self.assertIn("matches.py --roh", self.befehle[0][-1])
+        self.assertEqual(self.befehle[1][-2], "laptop2:C:/MTG/export/out/matches_roh.json")
+
+    def test_routen(self):
+        self.liste([LAPTOP])
+        routen.bind(app)
+        code, d = routen.g_pcs({})
+        self.assertEqual(code, 200)
+        self.assertEqual([p["name"] for p in d["pcs"]], ["laptop2"])
+        self.assertNotIn("host", d["pcs"][0])  # Host und Ordner bleiben im Server
+        self.assertEqual(routen.p_bauen_pc({"pc": "x;y"})[0], 400)
+
+
+class Installation(unittest.TestCase):
+    def setUp(self):
+        (HIER / "pcs").mkdir(exist_ok=True)
+        self.tmp = tempfile.TemporaryDirectory(dir=HIER / "pcs")
+        self.t = Path(self.tmp.name)
+        self.alt = mtga_export._reg_ordner, mtga_export.DB_GLOBS
+
+    def tearDown(self):
+        mtga_export._reg_ordner, mtga_export.DB_GLOBS = self.alt
+        self.tmp.cleanup()
+
+    def test_registry_vor_festen_pfaden(self):
+        inst = self.t / "Eigene (x86) [MTGA]"  # Klammern: glob muss maskieren
+        raw = inst / "MTGA_Data" / "Downloads" / "Raw"
+        raw.mkdir(parents=True)
+        (raw / "Raw_CardDatabase_aaa.mtga").write_bytes(b"")
+        (raw / "Raw_CardDatabase_bbb.mtga").write_bytes(b"")
+        fest = self.t / "fest"
+        fest.mkdir()
+        (fest / "Raw_CardDatabase_zzz.mtga").write_bytes(b"")
+        mtga_export._reg_ordner = lambda: (str(inst),)
+        mtga_export.DB_GLOBS = [str(fest / "Raw_CardDatabase*.mtga")]
+        self.assertEqual(Path(mtga_export.db_pfad()).name, "Raw_CardDatabase_bbb.mtga")
+        mtga_export._reg_ordner = lambda: ()
+        self.assertEqual(Path(mtga_export.db_pfad()).name, "Raw_CardDatabase_zzz.mtga")
+        mtga_export.DB_GLOBS = []
+        self.assertIsNone(mtga_export.db_pfad())
+
+    def test_steam_bibliotheken(self):
+        (self.t / "steamapps").mkdir()
+        (self.t / "steamapps" / "libraryfolders.vdf").write_text(
+            '"libraryfolders"\n{\n "0"\n {\n  "path"\t\t"D:\\\\SteamLibrary"\n }\n}\n', encoding="utf-8"
+        )
+        self.assertEqual(mtga_export.steam_bibliotheken(str(self.t)), [str(self.t), "D:\\SteamLibrary"])
+        self.assertEqual(mtga_export.steam_bibliotheken(str(self.t / "fehlt")), [str(self.t / "fehlt")])
+
+
+if __name__ == "__main__":
+    unittest.main()

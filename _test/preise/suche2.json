@@ -1,0 +1,5 @@
+{"object":"list","has_more":false,"data":[
+{"name":"Bonecrusher Giant // Stomp","layout":"adventure","set":"eld","collector_number":"115","rarity":"rare","cmc":3.0,"colors":["R"],"type_line":"Creature - Giant // Instant - Adventure","prices":{"eur":"1.50"},"legalities":{"standard":"legal","pioneer":"legal"}},
+{"name":"Fire // Ice","layout":"split","set":"mh2","collector_number":"290","rarity":"rare","cmc":4.0,"colors":["R","U"],"type_line":"Instant // Instant","prices":{"eur":"2.00"},"legalities":{"standard":"legal","pioneer":"legal"}},
+{"name":"Delver","layout":"transform","set":"mid","collector_number":"47","rarity":"uncommon","cmc":1.0,"card_faces":[{"colors":["U"],"type_line":"Creature - Human"},{"colors":["U"],"type_line":"Creature - Insect"}],"prices":{"eur":"0.80"},"legalities":{"standard":"legal","pioneer":"legal"}}
+]}

@@ -1,0 +1,136 @@
+# MTG Deck Manager
+
+Local deck manager for MTG Arena and paper Magic on Windows. [Deutsch weiter unten](#deutsch).
+
+It runs on your own PC, opens in its own Edge window and listens on `127.0.0.1` only. The interface is available in English and German.
+
+## Features
+
+- **Collection:** reads your Arena collection and wildcards; exports JSON, text and Moxfield CSV.
+- **Decks:** build, import, compare and rename decks; legality check, budget swaps, version history and notes.
+- **Planning:** craft plan, rotation, mana calculator, opening-hand simulation and set overview.
+- **Matches:** results from the Arena log or by hand, win rate per opponent archetype.
+- **Paper:** separate decks and collection, prices in EUR through Scryfall, shopping list.
+- **Optional:** AI test games with [Forge](https://github.com/Card-Forge/forge), play guides written by the Claude Code CLI.
+
+## Read this first
+
+The collection export reads the memory of the running `MTGA.exe` process. It only reads and never changes the game. Third-party tools that access the game may still break the terms of Wizards of the Coast. **You use it at your own risk; your account could be affected.** The paper mode works without Arena.
+
+## Requirements
+
+- Windows 10 or 11 with Microsoft Edge
+- 64-bit Python 3.12 or newer with `python` and `pythonw` in PATH, no extra packages
+- MTG Arena for the Arena mode
+
+## Start
+
+1. Download or clone the repository.
+2. Double-click `deck-manager.cmd`. The first start builds the page with one sample deck.
+3. In Arena, open Options > Account, tick "Detailed Logs (Plugin Support)" and restart Arena.
+4. Create `anchors.json` in the project folder with at least three cards you own and their exact counts, ideally rare ones. Use the English card names:
+
+   ```json
+   ["Card Name One:2", "Card Name Two:3", "Card Name Three:4"]
+   ```
+
+5. Open the Collection tab in Arena. In the Deck Manager, choose the sync menu > "Read collection on this PC".
+
+The export updates the counts in `anchors.json` after each run. It needs a collection of at least 200 different cards.
+
+## Data and network
+
+- Your decks, collection, results and notes stay in the project folder. `.gitignore` keeps them out of Git.
+- Match import stores no player names or account IDs; match IDs are hashed.
+- The program contacts `api.scryfall.com` for card data and prices.
+- The play guide button sends format, deck name and card list to Claude through your own Claude Code login.
+- An optional `pcs.json` syncs from other PCs over SSH. The format is described in `pcs.py`.
+
+## Optional parts
+
+- **Forge:** set the environment variable `MTG_FORGE_DIR` to a folder with the Forge desktop build and a `forge-sim.cmd` that passes its arguments to `forge sim`.
+- **Images:** the repository has no card art, logos or mana symbols. Add your own in `assets/assets.js`.
+
+## Tests
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tests.ps1
+```
+
+Some checks in `test_meta.py` and `test_rotplan.py` need card data from an Arena installation. They fail until you have read your collection once.
+
+## Good to know
+
+- Code comments and file names are mostly German.
+- The deck lists in `decks/meta` name their source, MTG Arena Zone, and its date. They age quickly.
+- Deck ratings and swap suggestions are heuristics.
+
+---
+
+## Deutsch
+
+Lokaler Deck-Manager für MTG Arena und Papier-Magic unter Windows. Er läuft auf deinem PC, öffnet ein eigenes Edge-Fenster und lauscht nur auf `127.0.0.1`. Die Oberfläche gibt es auf Deutsch und Englisch.
+
+### Funktionen
+
+- **Sammlung:** liest deine Arena-Sammlung und Wildcards; Export als JSON, Text und Moxfield-CSV.
+- **Decks:** bauen, importieren, vergleichen und umbenennen; Legalität, Budget-Tausch, Verlauf und Notizen.
+- **Planen:** Craft-Plan, Rotation, Mana-Rechner, Starthand-Simulation und Set-Übersicht.
+- **Matches:** Ergebnisse aus dem Arena-Log oder von Hand, Siegquote je Gegner-Archetyp.
+- **Papier:** eigene Decks und Sammlung, Preise in EUR über Scryfall, Einkaufsliste.
+- **Optional:** KI-Testspiele mit [Forge](https://github.com/Card-Forge/forge), Spielanleitungen über die Claude Code CLI.
+
+### Bitte zuerst lesen
+
+Der Sammlungs-Export liest den Speicher des laufenden Prozesses `MTGA.exe`. Er liest nur und ändert nichts am Spiel. Fremde Werkzeuge, die auf das Spiel zugreifen, können trotzdem gegen die Bedingungen von Wizards of the Coast verstoßen. **Du nutzt ihn auf eigenes Risiko; dein Konto könnte betroffen sein.** Der Papier-Modus läuft ohne Arena.
+
+### Voraussetzungen
+
+- Windows 10 oder 11 mit Microsoft Edge
+- Python 3.12 oder neuer (64 Bit), `python` und `pythonw` im PATH, keine weiteren Pakete
+- MTG Arena für den Arena-Modus
+
+### Start
+
+1. Repository herunterladen oder klonen.
+2. `deck-manager.cmd` doppelklicken. Der erste Start baut die Seite mit einem Beispieldeck.
+3. In Arena unter Optionen > Konto „Detaillierte Logs (Plugin-Unterstützung)“ anhaken und Arena neu starten.
+4. `anchors.json` im Projektordner anlegen: mindestens drei eigene Karten mit genauer Anzahl, am besten seltene, mit englischem Namen. Das Format steht oben im englischen Teil.
+5. In Arena den Reiter Sammlung öffnen. Im Deck-Manager das Sync-Menü > „Sammlung von diesem PC lesen“ wählen.
+
+Der Export aktualisiert die Anzahlen in `anchors.json` nach jedem Lauf. Er braucht eine Sammlung mit mindestens 200 verschiedenen Karten.
+
+### Daten und Netz
+
+- Decks, Sammlung, Ergebnisse und Notizen bleiben im Projektordner. `.gitignore` hält sie aus Git heraus.
+- Der Match-Import speichert keine Spielernamen oder Konto-IDs; Match-IDs werden gehasht.
+- Das Programm fragt `api.scryfall.com` (Kartendaten, Preise) ab.
+- Der Knopf für Spielanleitungen schickt Format, Deckname und Kartenliste über deinen eigenen Claude-Code-Zugang an Claude.
+- Mit einer `pcs.json` holst du auf Wunsch Daten von anderen PCs per SSH. Das Format steht in `pcs.py`.
+
+### Optionale Teile
+
+- **Forge:** Umgebungsvariable `MTG_FORGE_DIR` auf einen Ordner mit der Forge-Desktop-Fassung und einer `forge-sim.cmd` setzen, die ihre Argumente an `forge sim` weitergibt.
+- **Bilder:** Das Repository enthält keine Kartenbilder, Logos oder Mana-Symbole. Eigene Bilder trägst du in `assets/assets.js` ein.
+
+### Tests
+
+Aufruf siehe oben. Einzelne Prüfungen in `test_meta.py` und `test_rotplan.py` brauchen Kartendaten einer Arena-Installation. Sie schlagen fehl, bis du deine Sammlung einmal gelesen hast.
+
+### Gut zu wissen
+
+- Code-Kommentare und Dateinamen sind meist deutsch.
+- Die Decklisten in `decks/meta` nennen ihre Quelle, MTG Arena Zone, und das Datum. Sie veralten schnell.
+- Deck-Bewertungen und Tauschvorschläge sind Heuristiken.
+
+---
+
+## Credits and legal
+
+- Collection export inspired by [NthPhantom10/MTGA-collection-exporter](https://github.com/NthPhantom10/MTGA-collection-exporter) (MIT), own code.
+- Card data and prices: [Scryfall](https://scryfall.com). This project is not produced or endorsed by Scryfall.
+- Interface design after Damir Sokolovsky (unslop, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- Icons adapted from [Lucide](https://lucide.dev) and Feather; license text in [THIRD-PARTY.md](THIRD-PARTY.md).
+- Code: Copyright (C) 2026 Glazzy95, [GPL-3.0-or-later](LICENSE). You may use, change and share it; if you distribute a changed version, its source must stay open under the same license. The license does not cover card names, card texts or other material of Wizards of the Coast.
+
+MTG Deck Manager is unofficial Fan Content permitted under the [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

@@ -1,0 +1,24 @@
+# Format: Standard
+# Meta: Mono-Red Aggro, MTG Arena Zone (The MTG Hero, 16.10.2026)
+Deck
+2 Chandra, Torch of Defiance
+4 Fanatical Firebrand
+4 Hired Claw
+3 Stingcaster Mage
+4 Emberheart Challenger
+3 Tomik, Izzet Sparkmage
+2 Tersa Lightshatter
+4 Nova Hellkite
+4 Burst Lightning
+4 Lightning Strike
+2 Plasma Bolt
+19 Mountain
+2 Rockface Village
+3 Soulstone Sanctuary
+
+Sideboard
+4 Magebane Lizard
+4 Sunspine Lynx
+2 Abrade
+3 Sear
+2 Soul-Guide Lantern

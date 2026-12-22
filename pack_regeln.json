@@ -1,0 +1,17 @@
+{
+  "quelle": "https://magic.wizards.com/en/mtgarena/drop-rates",
+  "geprueft": "2026-12-03",
+  "karten_je_pack": 8,
+  "slots": {"common": 5, "uncommon": 2, "rare": 1},
+  "mythic_rate": 0.14,
+  "mythic_rate_hinweis": {
+    "de": "Schaetzung: die Seite nennt je Set etwa 1:7 bis 1:8 (selten 1:5 oder 1:9,4); hier 1:7.",
+    "en": "Estimate: the page gives about 1:7 to 1:8 per set (rarely 1:5 or 1:9.4); 1:7 used here."
+  },
+  "wildcards_je_pack": {"common": 0.3333, "uncommon": 0.2, "rare": 0.0333, "mythic": 0.0333},
+  "wildcards_hinweis": {
+    "de": "Seite nennt 1:3 / 1:5 / 1:30 / 1:30 (Stern bei Rare und Mythic nicht erklaert); Mittelwerte, Pity nicht modelliert.",
+    "en": "Page gives 1:3 / 1:5 / 1:30 / 1:30 (asterisk on rare and mythic unexplained); averages, pity not modelled."
+  },
+  "duplikatschutz": {"kopien": 4, "gilt_fuer": ["rare", "mythic"]}
+}

@@ -1,0 +1,24 @@
+# Format: Standard
+# Meta: Gruul Delirium, MTG Arena Zone (02.10.2026)
+Deck
+4 Patchwork Beastie
+4 Wildfire Wickerfolk
+4 Tarmogoyf
+2 Keen-Eyed Curator
+4 Fear of Missing Out
+3 Inti, Seneschal of the Sun
+4 Burst Lightning
+2 Blossoming Defense
+3 Violent Urge
+2 Overprotect
+4 Break Out
+2 Esper Origins
+2 Forest
+1 Mountain
+3 Multiversal Passage
+1 Restless Ridgeline
+4 Thornspire Verge
+1 Training Compound
+2 Commercial District
+4 Stomping Ground
+4 Starting Town

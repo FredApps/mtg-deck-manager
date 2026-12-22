@@ -1,0 +1,99 @@
+"""Test v1.0.0: app.deck_speichern (neu, Namenskonflikt, Ueberschreiben mit Verlauf) + kartendb.formats-Rueckfall + atomares Schreiben.
+Alles in einem Temp-Ordner unter _test/speichern. Start: python -I _test/test_speichern.py
+"""
+
+import json
+import logging
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+T = Path(__file__).resolve().parent / "speichern"
+sys.path.insert(0, str(T.parent.parent))
+import app  # noqa: E402
+import kartendb  # noqa: E402
+import verlauf  # noqa: E402
+
+logging.getLogger().removeHandler(app._h)  # Test schreibt nicht in das echte app.log
+app._h.close()
+
+
+class Speichern(unittest.TestCase):
+    def setUp(self):
+        T.mkdir(exist_ok=True)
+        self.tmp = tempfile.TemporaryDirectory(dir=T)
+        self.w = Path(self.tmp.name)
+        (self.w / "decks").mkdir()
+        self.alt = (app.HERE, verlauf.BASIS, app.run, app.bauen)
+        app.HERE, verlauf.BASIS = str(self.w), self.w / "decks"
+        app.run = lambda cmd, timeout=600: (0, "ok")
+        app.bauen = lambda quelle, nur_seite=False: (True, [])
+
+    def tearDown(self):
+        app.HERE, verlauf.BASIS, app.run, app.bauen = self.alt
+        self.tmp.cleanup()
+
+    def test_leeres_deck_abgelehnt(self):
+        for text in ("Deck\n", "# Format: Standard\nDeck\n\nSideboard\n2 Opt\n", "nur Text"):
+            ok, teile, did = app.deck_speichern({"name": "Leer", "format": "Standard", "text": text})
+            self.assertFalse(ok, text)
+            self.assertIsNone(did)
+            self.assertIn("Keine Karten", teile[0][2])
+        self.assertFalse((self.w / "decks" / "Leer.txt").exists())
+
+    def test_speichern_konflikt_ueberschreiben(self):
+        d = {"name": "Testdeck", "format": "Standard", "text": "4 Opt\n"}
+        ok, _, did = app.deck_speichern(d)
+        self.assertTrue(ok and did)
+        datei = self.w / "decks" / f"{did}.txt"
+        self.assertEqual(datei.read_text(encoding="utf-8"), "# Format: Standard\n4 Opt\n")
+        ok, teile, did2 = app.deck_speichern({**d, "text": "4 Bolt\n"})  # gleicher Name ohne ueberschreiben
+        self.assertFalse(ok)
+        self.assertIsNone(did2)
+        self.assertIn("gibt es schon", teile[0][2])
+        self.assertIn("Opt", datei.read_text(encoding="utf-8"))
+        ok, _, _ = app.deck_speichern({**d, "text": "4 Bolt\n", "ueberschreiben": True})
+        self.assertTrue(ok)
+        self.assertIn("Bolt", datei.read_text(encoding="utf-8"))
+        alt = list((self.w / "decks" / "verlauf" / did).glob("*.txt"))
+        self.assertEqual(len(alt), 1)
+        self.assertIn("Opt", alt[0].read_text(encoding="utf-8"))
+        self.assertFalse(list((self.w / "decks").glob("*.tmp")))  # atomar: kein Rest
+
+    def test_json_lesen_kaputt(self):
+        (self.w / "x.json").write_text("{kaputt", encoding="utf-8")
+        with self.assertRaises(app.DatenKaputt) as ctx:
+            app.json_lesen("x.json", {"leer": 1})
+        self.assertEqual(ctx.exception.name, "x.json")
+        self.assertEqual(app.json_lesen("fehlt.json", {"leer": 1}), {"leer": 1})
+        (self.w / "y.json").write_text('{"a": 2}', encoding="utf-8")
+        self.assertEqual(app.json_lesen("y.json", {}), {"a": 2})
+
+
+class Formate(unittest.TestCase):
+    def setUp(self):
+        T.mkdir(exist_ok=True)
+        self.tmp = tempfile.TemporaryDirectory(dir=T)
+        self.w = Path(self.tmp.name)
+        self.alt = (kartendb.LOG, kartendb.LOG_PREV)
+        kartendb.LOG, kartendb.LOG_PREV = str(self.w / "Player.log"), str(self.w / "Player-prev.log")
+
+    def tearDown(self):
+        kartendb.LOG, kartendb.LOG_PREV = self.alt
+        self.tmp.cleanup()
+
+    def test_prev_rueckfall_und_meldung(self):
+        block = {"Formats": [{"name": "Standard", "legalSets": ["FDN"], "bannedTitleIds": [7]}]}
+        (self.w / "Player.log").write_text("nichts hier\n", encoding="utf-8")
+        with self.assertRaises(SystemExit) as r:
+            kartendb.formats()
+        self.assertIn(" / ", str(r.exception))  # DE / EN, kein Traceback
+        (self.w / "Player-prev.log").write_text("<== GetFormats(1)\n" + json.dumps(block), encoding="utf-8")
+        fm, quelle = kartendb.formats()
+        self.assertEqual(fm["Standard"], ({"FDN"}, {7}, set()))  # 3. Feld: allowedTitleIds (kartendb 0.4.0)
+        self.assertTrue(quelle.endswith("Player-prev.log"))
+
+
+if __name__ == "__main__":
+    unittest.main()

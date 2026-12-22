@@ -1,0 +1,26 @@
+# Your own data stays local / eigene Daten bleiben lokal
+out/
+logs/
+forge/
+anchors.json
+pcs.json
+wildcards.json
+ergebnisse*.json
+papier.json
+papier_sammlung.json
+spielweise.html
+decks/*
+!decks/.gitkeep
+!decks/meta/
+!decks/Standard-Mono-Red-Burn-Aggro.txt
+assets/*
+!assets/assets.js
+!assets/icon.ico
+!assets/icon.svg
+
+__pycache__/
+*.pyc
+*.lock
+*.tmp
+.ruff_cache/
+_test/_bau/

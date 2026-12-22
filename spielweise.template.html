@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTG Deck Manager</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231e1e1c'/><rect x='13' y='13' width='26' height='38' rx='4' fill='%233a3340' stroke='%23b0b0a8' stroke-width='2' transform='rotate(-14 26 32)'/><rect x='24' y='13' width='26' height='38' rx='4' fill='%23262624' stroke='%23e0b060' stroke-width='2.5' transform='rotate(8 37 32)'/><path d='M37 22l8 10-8 10-8-10z' fill='%23e0b060' transform='rotate(8 37 32)'/></svg>">
+<style>
+:root{
+  --bg:#f4f4f2; --surface:#fff; --raised:#ecece9; --line:rgba(24,24,22,.10);
+  --text:#1c1c1a; --text2:#55554f; --muted:#85857d; --accent:#8a5a12; --accent-bg:#f3e8d2;
+  --B:#3a3340; --G:#3f7a4d; --U:#3f6fa8; --R:#b9452f; --W:#cdbf8c;
+  --f:system-ui,-apple-system,"Segoe UI",sans-serif; --m:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#161615;--surface:#1e1e1c;--raised:#262624;--line:rgba(236,236,230,.10);
+    --text:#ecece6;--text2:#b0b0a8;--muted:#7f7f77;--accent:#e0b060;--accent-bg:#2b2519;--B:#6a6076}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:32px 16px 64px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:32px}
+h1{font-size:28px;line-height:36px;font-weight:500;margin:0}
+.sub{color:var(--text2);margin:4px 0 0}
+button,select{font:inherit;color:inherit}
+.lang{background:none;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;color:var(--text2);transition:background-color .15s,color .15s}
+.lang:hover{background:var(--raised);color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pick{display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.pick label{color:var(--muted);font-size:14px}
+select{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:280px;max-width:100%;cursor:pointer}
+.meta{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:24px;color:var(--text2);font-size:14px}
+.meta b{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-bottom:2px}
+.pip{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:baseline}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;margin-bottom:16px}
+h2{font-size:14px;font-weight:500;color:var(--muted);margin:0 0 12px}
+.idea{font-size:20px;line-height:28px;margin:0}
+.steps{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:128px 1fr;gap:16px;padding:10px 0}
+.steps li:first-child{border-top:0;padding-top:0}
+.steps .t{color:var(--accent);font-weight:500}
+.steps p{margin:0;color:var(--text2)}
+.keys{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.keys li{display:flex;gap:16px;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.keys li:first-child{border-top:0}
+.keys span{color:var(--text2);text-align:right}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two .card{margin:0}
+p{margin:0}
+ul.tips{margin:0;padding-left:20px;color:var(--text2)}
+pre{margin:0;background:var(--raised);border-radius:8px;padding:16px;overflow:auto;font:400 13px/20px var(--m);max-height:360px;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.row p{color:var(--muted);font-size:14px}
+.copy{background:var(--text);color:var(--bg);border:0;border-radius:8px;padding:8px 16px;cursor:pointer;transition:opacity .15s}
+.copy:hover{opacity:.85}
+footer{margin-top:32px;color:var(--muted);font-size:13px}
+.nav{display:flex;gap:4px;margin:-8px 0 24px;border-bottom:1px solid var(--line)}
+.nav button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;cursor:pointer;color:var(--text2);margin-bottom:-1px;transition:color .15s,border-color .15s}
+.nav button:hover{color:var(--text)}
+.nav button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.tools button:disabled{opacity:.5;cursor:wait}
+.hint{color:var(--text2);font-size:14px}
+.stat{color:var(--muted);font-size:14px;margin-top:12px}
+#tlog{margin-top:12px;max-height:240px}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.wgrid label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+.wgrid input{font:inherit;font-size:16px;color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.wgrid{grid-template-columns:1fr 1fr}}
+.nav{overflow-x:auto;scrollbar-width:none}
+.nav button{white-space:nowrap}
+.frow{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+.frow label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+.frow label.chk{flex-direction:row;align-items:center;gap:8px;padding-bottom:10px;color:var(--text2);font-size:14px}
+.fld,.frow select{font:inherit;font-size:16px;color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0}
+textarea.fld{display:block;width:100%;margin-top:16px;font:400 13px/20px var(--m);resize:vertical}
+ul.bad{margin:8px 0 0;padding-left:20px;color:var(--R)}
+.okt{color:var(--G);margin-top:8px}
+.erg{font:500 14px var(--m);letter-spacing:2px;margin-top:8px}
+.erg .S{color:var(--G)}.erg .N{color:var(--R)}
+.clist.one{columns:1}
+.badge{display:inline-block;border-radius:6px;padding:0 8px;background:var(--accent-bg);color:var(--accent);font-weight:500}
+.badge.ok{background:var(--raised);color:var(--G)}
+.warn{color:var(--accent);font-size:14px;margin:-16px 0 24px}
+.clist{columns:2;column-gap:24px;margin:0}
+.clist details{break-inside:avoid;border-top:1px solid var(--line);padding:6px 0}
+.clist summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;list-style:none}
+.clist summary::-webkit-details-marker{display:none}
+.clist summary .n{color:var(--muted);min-width:20px;font-variant-numeric:tabular-nums}
+.clist summary .c{margin-left:auto;color:var(--muted);font:400 13px var(--m)}
+.clist details p{color:var(--text2);font-size:14px;padding:4px 0 4px 28px}
+.clist .side{color:var(--muted);font-size:13px;margin:12px 0 4px;column-span:all}
+.need{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.need .short{color:var(--R)}
+@media (max-width:640px){.clist{columns:1}.two{grid-template-columns:1fr}.steps li{grid-template-columns:1fr;gap:4px}h1{font-size:24px;line-height:32px}.keys li{flex-direction:column;gap:0}.keys span{text-align:left}select{min-width:0;width:100%}}
+
+/* Design-Durchgang 2026-12-03: Spieltisch-Welt. Seltenheits-Raute als Erkennungszeichen, Deckkopf mit Farbband als Moment */
+:root{--rc:#2b2f33;--ru:#8fa3b3;--rr:#b38a2a;--rm:#d4581f;
+  --d:"Bahnschrift SemiCondensed","Bahnschrift","Segoe UI",sans-serif;
+  --f:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --bg:#f2f3f4;--raised:#e8eaec;--line:rgba(20,24,28,.10);--text:#191c20;--text2:#4b5259;--muted:#737a82;--accent:#7d5e10;--accent-bg:#f0e8d2}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#16181b;--surface:#1d2024;--raised:#262a2f;--line:rgba(230,234,238,.09);
+    --text:#e9ebee;--text2:#b2b8bf;--muted:#80878f;--accent:#d8b45a;--accent-bg:#2c271a;--rc:#a3a9af;--ru:#b8cad8;--rr:#d8b45a;--rm:#ee7a3e}}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;padding:32px 32px 64px}
+h1{font:500 28px/36px var(--d)}
+.nav button{font:500 16px/24px var(--d)}
+.deckview{display:grid;grid-template-columns:248px minmax(0,1fr);gap:40px;align-items:start}
+.deckview .pick{display:none}
+.rail{display:flex;flex-direction:column;gap:2px}  /* scrollt mit der Seite; sticky wirkte wie Haengenbleiben */
+.rail button{display:flex;flex-direction:column;gap:4px;text-align:left;background:none;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;color:var(--text2);transition:background-color .15s,color .15s}
+.rail button:hover{background:var(--raised);color:var(--text)}
+.rail button[aria-current="true"]{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.rail .rn{font:500 15px/20px var(--d)}
+.rail .rm{display:flex;align-items:center;gap:8px;font:400 12px/16px var(--d);color:var(--muted)}
+.rail .rm .pip{width:8px;height:8px;margin-right:-4px}
+.dhead{display:flex;gap:16px;align-items:stretch;margin-bottom:24px}
+.band{width:6px;border-radius:3px;flex:none}
+h2.dname{font:500 32px/40px var(--d);color:var(--text);margin:0}
+.dhead p{color:var(--text2);margin-top:4px}
+.pip{box-shadow:inset 0 0 0 1px var(--line)}
+.modi{display:inline-flex;gap:4px}
+.modi abbr{text-decoration:none;font:500 12px/20px var(--d);width:20px;text-align:center;border-radius:4px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.modi abbr.on{color:var(--text);background:var(--raised);box-shadow:none}
+.gem{display:inline-block;flex:none;width:8px;height:8px;transform:rotate(45deg);border-radius:1px;margin-right:8px;background:var(--muted)}
+.g-common{background:var(--rc)}.g-uncommon{background:var(--ru)}.g-rare{background:var(--rr)}.g-mythic{background:var(--rm)}
+.rar{display:inline-flex;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rars{display:inline-flex;gap:12px;flex-wrap:wrap}
+.meta{gap:32px}
+.meta .v{color:var(--text);font:500 15px/20px var(--d)}
+.sec{padding:24px 0;border-top:1px solid var(--line)}
+.sec p,.sec li{max-width:72ch}
+.sec + .card,.two + .card{margin-top:8px}
+.two{gap:32px}
+.two .sec{padding-bottom:24px}
+.clist summary .c{display:inline-flex;gap:12px;align-items:center;font:400 13px/20px var(--d);font-variant-numeric:tabular-nums}
+.clist summary .n{font-family:var(--d)}
+.rotk{color:var(--accent)}
+.keys li{flex-wrap:wrap;column-gap:16px;row-gap:4px}
+.deckview>div{min-width:0}
+@media (max-width:900px){.deckview{grid-template-columns:minmax(0,1fr);gap:0}.rail{display:none}.deckview .pick{display:flex}.wrap{padding:24px 16px 48px}h1{font-size:24px;line-height:32px}h2.dname{font-size:26px;line-height:32px}}
+
+/* Bilder und Bewegung 2026-12-03. Welche Bilder: nur assets\assets.js. Staerke hier */
+:root{--ease:cubic-bezier(.2,.7,.2,1);--hg-op:.22;--hg-h:380px;--art-op:.9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hg-op:.42;--art-op:.8}}
+img.weg{display:none}
+.mana{display:inline-block;width:16px;height:16px;vertical-align:-3px}
+.rail button:has(.rt){display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center}
+.rail .rn,.rail .rm{grid-column:2}
+.rail .rt{grid-row:1/3;width:40px;height:40px;border-radius:6px;object-fit:cover;opacity:.75;transition:opacity .15s}
+.rail .rt.weg{display:block;visibility:hidden}
+.rail button:hover .rt,.rail button[aria-current="true"] .rt{opacity:1}
+.rail .rm .mana{width:14px;height:14px;margin-right:-4px}
+.dhead{position:relative;isolation:isolate;align-items:center}
+.dhead:has(.dart:not(.weg):not(.dfarb)){min-height:184px}
+.dfarb{display:block}
+.dart.dfarb{width:100%;height:6px;border-radius:12px 12px 0 0;-webkit-mask-image:none;mask-image:none}  /* Kopf: schmales Farbband statt Bildflaeche */
+.rail .rt.dfarb{opacity:.9}
+@media (min-width:901px){.dtxt{max-width:62%}.dname{text-shadow:0 1px 12px var(--bg)}}
+.dtxt{display:flex;gap:16px;align-items:stretch}
+.dart{position:absolute;z-index:-1;right:0;top:0;width:min(62%,600px);height:100%;object-fit:cover;object-position:center 30%;
+  border-radius:12px;opacity:var(--art-op);
+  -webkit-mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 30%,#000 70%);mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 30%,#000 70%)}
+.dmana{display:inline-flex;gap:4px;margin-right:8px;vertical-align:-3px}
+@keyframes ein{from{opacity:0}}
+@keyframes auf{from{opacity:0;transform:translateY(8px)}}
+@keyframes artIn{from{opacity:0;transform:scale(1.04)}}
+#out.neu>*{animation:auf .36s var(--ease) both}
+#out.neu>:nth-child(2){animation-delay:50ms}#out.neu>:nth-child(3){animation-delay:100ms}
+#out.neu>:nth-child(4){animation-delay:150ms}#out.neu>:nth-child(n+5){animation-delay:200ms}
+#out.neu .dart{animation:artIn .9s var(--ease) both}
+section:not([hidden]){animation:ein .2s ease both}
+details[open]>:not(summary){animation:auf .2s var(--ease) both}
+@media (max-width:900px){
+  .dhead{flex-direction:column;align-items:stretch;min-height:0;gap:16px}
+  .dart{position:static;z-index:auto;width:100%;height:160px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
+  .dart.dfarb{height:8px;border-radius:4px;-webkit-mask-image:none;mask-image:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 1.4.0: Bedienelemente. Linien-Icons 16px/1.5, Menue und Hinweis, mitlaufende Reiterleiste */
+.ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hact{display:flex;gap:8px;align-items:center}
+header .lang{height:36px;padding:0 12px;width:88px;text-align:center}  /* Deutsch/English gleich breit */
+#syncB{min-width:104px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface);color:var(--text);cursor:pointer;font:500 14px/1 var(--f);transition:background-color .15s,border-color .15s}
+.btn:hover{background:var(--raised)}
+.btn:disabled{cursor:progress;opacity:.8}
+.sync{position:relative}
+.sync.busy #syncI .ico{animation:dreh 1s linear infinite}
+@keyframes dreh{to{transform:rotate(360deg)}}
+@keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:300px;padding:6px;border-radius:14px;background:var(--surface);
+  border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.28);transform-origin:top right;animation:pop .14s var(--ease) both}
+.menu button{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-radius:8px;
+  padding:10px 12px;cursor:pointer;color:var(--text2);transition:background-color .12s,color .12s}
+.menu button:hover,.menu button:focus-visible{background:var(--raised);color:var(--text)}
+.menu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.menu .ico{margin-top:2px}
+.menu b{display:block;font-weight:500;color:var(--text);font-size:14px;line-height:20px}
+.menu small{display:block;font-size:12px;line-height:16px;color:var(--muted)}
+.toast{position:fixed;right:24px;bottom:24px;z-index:40;max-width:380px;padding:12px 16px;border:0;border-radius:12px;background:var(--text);color:var(--bg);text-align:left;font:inherit;
+  font-size:14px;line-height:20px;box-shadow:0 12px 32px rgba(0,0,0,.3);cursor:pointer;animation:auf .2s var(--ease) both}
+.toast.bad{background:#8a2d24;color:#fff}
+.nav{position:sticky;top:0;z-index:20;margin:-8px -16px 24px;padding:0 16px;transition:background-color .2s}
+.nav.stuck{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@media (min-width:901px){.deckview{grid-template-columns:272px minmax(0,1fr)}}
+.pick label{flex-basis:100%}.pick select{flex:1;min-width:0}
+
+.ri{position:relative}
+.rail .rb{width:100%;padding-right:40px}
+.rail .ico-b{position:absolute;right:8px;top:8px;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;
+  background:none;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .15s,background-color .15s,color .15s}
+.ri:hover .ico-b,.rail .ico-b:focus-visible,.rail .rb[aria-current="true"]+.ico-b{opacity:1}
+.rail .ico-b:hover{background:var(--raised);color:var(--text)}
+@media (hover:none){.rail .ico-b{opacity:1}}
+.rail .radd{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;align-items:center;margin-top:8px;padding:8px 12px;
+  border:0;border-radius:8px;background:none;color:var(--text2);cursor:pointer;font:500 15px/20px var(--d);text-align:left}
+.rail .radd .pl{width:40px;height:40px;display:grid;place-items:center;border:1px dashed color-mix(in srgb,var(--text) 28%,transparent);border-radius:6px}
+.rail .radd:hover{background:var(--raised);color:var(--text)}
+.pick .lang{display:inline-grid;place-items:center;width:44px;height:44px;padding:0}
+@media (max-width:900px){.nav{margin:-8px -16px 24px}.toast{left:16px;right:16px;bottom:16px;max-width:none}.menu{width:min(300px,calc(100vw - 32px))}}
+
+/* 1.5.0: Deckleiste und Deckkopf auf eigener Flaeche, Editor und Protokoll als Fenster im Fenster */
+.rail{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px}
+.rail .rb:hover{background:color-mix(in srgb,var(--raised) 60%,var(--surface))}
+.rail .rb[aria-current="true"]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--line)}
+.rail .radd{margin-top:4px}
+.dhead{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;overflow:hidden}
+.dart{border-radius:0}
+.deckview .pick{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+@media (max-width:900px){.dhead{padding:0 16px 20px}.dart,.dart.dfarb{margin:0 -16px;width:calc(100% + 32px)}}
+.dlg{width:min(960px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - 48px);padding:0;border:1px solid var(--line);border-radius:16px;
+  background:var(--surface);color:var(--text);box-shadow:0 24px 64px rgba(0,0,0,.45);overflow:hidden}
+.dlg[open]{display:flex;flex-direction:column;animation:pop .18s var(--ease) both}
+.dlg.klein{width:min(640px,calc(100vw - 48px))}
+.dlg::backdrop{background:rgba(10,12,14,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.dlg-k{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 12px 12px 24px;border-bottom:1px solid var(--line)}
+.dlg-k h2{margin:0;font:500 20px/28px var(--d);color:var(--text)}
+.dlg-x{width:36px;height:36px;display:grid;place-items:center;flex:none;border:0;border-radius:8px;background:none;color:var(--text2);cursor:pointer;transition:background-color .15s,color .15s}
+.dlg-x:hover{background:var(--raised);color:var(--text)}
+.dlg-b{padding:16px 24px 24px;overflow:auto}
+.dlg-b>.hint:first-child{margin-top:0}
+.dlg #eOut .card{background:var(--bg);margin:16px 0 0}
+#lLog{max-height:50vh;overflow:auto;margin-top:12px}
+body:has(.dlg[open]){overflow:hidden}
+@media (max-width:640px){.dlg,.dlg.klein{width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}}
+
+/* 1.6.0: Platz fuer die Scrollleiste immer frei (kein seitliches Springen), gleitender Reiter-Strich, Rueckmeldungen */
+html{overflow-y:scroll;scrollbar-gutter:stable}  /* scroll: Chromium reserviert den Platz sonst nicht, kurze Reiter sprangen 15px */
+.nav button[aria-selected="true"]{border-bottom-color:transparent}
+.nav .ind{position:absolute;left:0;bottom:0;width:1px;height:2px;background:var(--accent);transform-origin:left;pointer-events:none;
+  transition:transform .28s var(--ease)}
+section:not([hidden]){animation:auf .24s var(--ease) both}
+#v-plan:not([hidden]) .keys li,#v-wild:not([hidden]) .wgrid label{animation:auf .3s var(--ease) both}
+#v-plan .keys li:nth-child(2),#v-wild .wgrid label:nth-child(2){animation-delay:30ms}#v-plan .keys li:nth-child(3),#v-wild .wgrid label:nth-child(3){animation-delay:60ms}#v-plan .keys li:nth-child(4),#v-wild .wgrid label:nth-child(4){animation-delay:90ms}#v-plan .keys li:nth-child(5),#v-wild .wgrid label:nth-child(5){animation-delay:120ms}#v-plan .keys li:nth-child(6),#v-wild .wgrid label:nth-child(6){animation-delay:150ms}#v-plan .keys li:nth-child(7),#v-wild .wgrid label:nth-child(7){animation-delay:180ms}#v-plan .keys li:nth-child(8),#v-wild .wgrid label:nth-child(8){animation-delay:210ms}#v-plan .keys li:nth-child(9),#v-wild .wgrid label:nth-child(9){animation-delay:240ms}#v-plan .keys li:nth-child(10),#v-wild .wgrid label:nth-child(10){animation-delay:270ms}
+.lang,.copy,.btn{transition:background-color .15s,color .15s,border-color .15s,transform .1s}
+.lang:active,.copy:active,.btn:active{transform:scale(.97)}
+.rail .rt{transition:opacity .15s,transform .2s var(--ease)}
+.rail .rb:hover .rt{transform:scale(1.06)}
+
+/* 1.7.0: Modus Arena/Papier, Bausteine fuer ui\*.js. Nur Farben/Masse aus den Variablen oben */
+body[data-modus="arena"] [data-nur="papier"],body[data-modus="papier"] [data-nur="arena"]{display:none!important}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--raised)}
+.seg>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:32px;padding:4px 14px;border:0;border-radius:8px;background:none;
+  color:var(--text2);cursor:pointer;font:500 14px/20px var(--d);transition:background-color .15s,color .15s}
+.seg>button:hover{color:var(--text)}
+.seg>button[aria-checked="true"],.seg>button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.seg img{display:block;height:20px;width:auto;max-width:96px}
+.bars{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.bars>li{display:grid;grid-template-columns:minmax(56px,152px) minmax(0,1fr) auto;gap:12px;align-items:center;font:400 14px/20px var(--d);font-variant-numeric:tabular-nums}
+.bars .bar{height:8px;border-radius:2px;background:var(--raised);overflow:hidden}
+.bars .bar>i{display:block;height:100%;width:calc(var(--w,0)*1%);border-radius:2px;background:var(--accent);transform-origin:left;animation:balken .5s var(--ease) both}
+.bars .bar>i.c-W{background:var(--W)}.bars .bar>i.c-U{background:var(--U)}.bars .bar>i.c-B{background:var(--B)}.bars .bar>i.c-R{background:var(--R)}.bars .bar>i.c-G{background:var(--G)}
+.bars .v{color:var(--text2);text-align:right}
+@keyframes balken{from{transform:scaleX(0)}}
+.tblw{max-width:100%;overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font:400 14px/20px var(--d);font-variant-numeric:tabular-nums}
+.tbl th{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);color:var(--muted);font-weight:500;text-align:left;white-space:nowrap}
+.tbl td{padding:8px 12px 8px 0;border-top:1px solid var(--line);color:var(--text2)}
+.tbl tbody tr:first-child td{border-top:0}
+.tbl td:first-child{color:var(--text)}
+.tbl .num{text-align:right}
+.diff-plus,.diff-minus{font-variant-numeric:tabular-nums}
+.diff-plus{color:var(--G)}.diff-plus::before{content:"+\2009"}
+.diff-minus{color:var(--R)}.diff-minus::before{content:"\2212\2009"}
+.eur{font:500 14px/20px var(--d);font-variant-numeric:tabular-nums;white-space:nowrap}
+.eur::after{content:"\00a0\20ac"}
+@media (max-width:640px){.keys li{flex-wrap:nowrap}}  /* Spalte + wrap legte Zeilen im Craft-Plan nebeneinander und sprengte die Seite */
+.dslot:empty,.pbody:empty{display:none}
+#eStat{white-space:pre-line}
+.dslot{margin-bottom:16px}
+.pslot{margin-bottom:16px}
+
+/* 1.7.0 Modus-Design: Arena = digitaler Client (Graphit, Gold), Papier = Spieltisch (warmes Papier, tiefes Rot, Serife).
+   Alles ueber Variablen je body[data-modus]; Bilder und Positionen: assets\assets.js (modi) */
+:root{--serif:Constantia,Cambria,Georgia,"Times New Roman",serif}
+body[data-modus="arena"]{--bg:#eceef1;--surface:#f8f9fb;--raised:#e1e4e9;--line:rgba(18,26,38,.12);--text:#14181d;--text2:#444c56;--muted:#5a6370;
+  --accent:#85600f;--accent-bg:#efe6cf;--on-accent:#fff;--hg-op:.22;--hg-f:none;--hd:var(--d);--lift:inset 0 1px 0 rgba(255,255,255,.7);--tex:transparent}
+body[data-modus="papier"]{--bg:#ece5d8;--surface:#faf6ec;--raised:#e3dac8;--line:rgba(70,50,25,.16);--text:#221b14;--text2:#4f4438;--muted:#645849;
+  --accent:#9a1b1b;--accent-bg:#f1d9d2;--on-accent:#fff;--hg-op:.30;--hg-f:saturate(.55) sepia(.3);--hd:var(--serif);
+  --lift:0 1px 2px rgba(50,32,12,.08),0 10px 22px -14px rgba(50,32,12,.35);--tex:rgba(90,65,30,.045)}
+@media (prefers-color-scheme:dark){
+  body[data-modus="arena"]{--bg:#121418;--surface:#1b1e24;--raised:#252932;--line:rgba(226,232,240,.10);--text:#e8eaee;--text2:#aeb5be;--muted:#8d96a1;
+    --accent:#e2b95c;--accent-bg:#2c2819;--on-accent:#15130d;--hg-op:.42;--lift:inset 0 1px 0 rgba(255,255,255,.04)}
+  body[data-modus="papier"]{--bg:#1b1815;--surface:#26221d;--raised:#322d26;--line:rgba(240,225,200,.12);--text:#f0e9dd;--text2:#bdb3a3;--muted:#a0968a;
+    --accent:#ef7068;--accent-bg:#3b211e;--on-accent:#1b1815;--hg-op:.38;--lift:0 1px 2px rgba(0,0,0,.4),0 12px 24px -14px rgba(0,0,0,.7);--tex:rgba(255,235,200,.022)}}
+body[data-modus="papier"]{background-image:repeating-linear-gradient(0deg,var(--tex) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,var(--tex) 0 1px,transparent 1px 3px)}
+.hg{position:absolute;z-index:-1;left:0;right:0;top:0;height:var(--hg-h);pointer-events:none;opacity:0;background-repeat:no-repeat;background-size:cover;
+  filter:var(--hg-f,none);transition:opacity .25s ease;animation:ein 1.2s var(--ease) both;
+  -webkit-mask-image:linear-gradient(to bottom,#000 15%,transparent);mask-image:linear-gradient(to bottom,#000 15%,transparent)}
+body[data-modus="arena"] #hgA,body[data-modus="papier"] #hgP{opacity:var(--hg-op)}
+::view-transition-group(root){animation-duration:.25s}
+.brand{display:flex;align-items:center;gap:20px;min-width:0}
+.mlogo{display:block;height:68px;width:190px;object-fit:contain;object-position:left center;flex:none}  /* feste Breite: Titel rutscht beim Moduswechsel nicht */
+.mlogo:not([hidden])+div{padding-left:20px;border-left:1px solid var(--line)}
+body[data-modus] h1,body[data-modus] h2.dname,body[data-modus] .rail .rn,body[data-modus] .dlg-k h2{font-family:var(--hd)}
+body[data-modus="papier"] h1{font-weight:700}
+body[data-modus="papier"] h2.dname{font-weight:700}
+body[data-modus="papier"] .rail .rn{font-size:16px}
+body[data-modus="papier"] .sec h2,body[data-modus="papier"] .card h2{font-family:var(--serif);font-size:15px;font-weight:700;color:var(--text2)}
+.card,.rail,.dhead,.deckview .pick{box-shadow:var(--lift)}
+body[data-modus="papier"] .card,body[data-modus="papier"] .rail,body[data-modus="papier"] .dhead,body[data-modus="papier"] .deckview .pick{border-radius:6px}
+body[data-modus="papier"] .rail .rb,body[data-modus="papier"] .btn,body[data-modus="papier"] .lang,body[data-modus="papier"] .copy{border-radius:4px}
+.copy{background:var(--accent);color:var(--on-accent)}
+.nav .ind{height:3px}
+/* Preise ruhig: Mono-Zahl mit Euro-Zeichen, ohne Rahmen */
+body[data-modus="papier"] .eur{color:var(--text2)}
+@media (max-width:640px){header{flex-wrap:wrap}.brand{flex-direction:column;align-items:flex-start;gap:12px}.mlogo{height:48px;width:134px}
+  .mlogo:not([hidden])+div{padding-left:0;border-left:0}}
+
+/* 1.9.0: Editor mit Namensfeldern, Kartenbrowser-Platz und Uebersicht; Deckleiste mit Suche und Sortierung. Feste Hoehen, nichts springt seitlich */
+.dlg.edit{width:min(1240px,96vw)}
+.dlg.edit .dlg-b{scrollbar-gutter:stable}  /* Scrollleiste im Fenster erscheint ohne die Felder zu verschieben */
+.ed{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.ed>div{min-width:0}
+@media (min-width:1000px){.ed{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.ed .frow label{flex:1 1 150px;min-width:0}
+.ed .frow label.chk{flex:none}
+.ed .frow select,.ed .frow .fld{width:100%}
+.ed .frow label.chk input{width:auto}
+#eName[readonly]{color:var(--text2);cursor:default}
+/* Klickauswahl (Farbe, Stufe, Strategie) und "New Deck"-Vorschlaege (ui\editor.js, ui\neudeck.js) */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;flex-direction:column;align-items:flex-start;background:none;border:1px solid var(--line);border-radius:8px;padding:4px 12px;min-height:32px;
+  cursor:pointer;color:var(--text2);font-size:14px;line-height:20px;transition:background-color .15s,color .15s}
+.chip:hover{background:var(--raised);color:var(--text)}
+.chip[aria-checked="true"]{background:var(--accent-bg);border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+.chip .cs{font-size:12px;line-height:16px;color:var(--muted)}
+.chip[aria-checked="true"] .cs{color:var(--accent)}
+.fgrp{display:flex;flex-direction:column;gap:4px;margin-top:16px;color:var(--muted);font-size:13px}
+.fgrp .hint{min-height:20px;margin:0;line-height:20px}
+.eline{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:36px}
+.eline p{margin:0!important}
+#eStart{margin:0 0 24px}
+.nv{border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:var(--surface)}
+.nvk{margin-bottom:8px}
+.nvt{font-weight:500;color:var(--text);font-size:18px;line-height:28px}
+.nvleer{background:none;border:0;padding:8px 4px;min-height:44px;cursor:pointer;color:var(--text2);text-decoration:underline;text-underline-offset:3px}
+.nvleer:hover{color:var(--text)}
+.nvs{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px 16px;align-items:center;padding:10px 0}
+.nvl{display:flex;gap:10px;align-items:baseline;color:var(--text2);font-size:14px}
+.nvn{color:var(--muted);font-variant-numeric:tabular-nums;min-width:1ch}
+.nvi{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-width:0}
+.nvi select{min-width:0;width:min(280px,100%);min-height:44px}
+.nvi .hint{margin:0;flex:1 1 220px}
+.nvmana{display:flex;gap:8px}
+.nvm{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid transparent;background:none;cursor:pointer;display:grid;place-items:center;opacity:.5;transition:opacity .15s,border-color .15s}
+.nvm:hover{opacity:.85}
+.nvm[aria-pressed="true"]{opacity:1;border-color:var(--accent);background:var(--accent-bg)}
+.nvm img{width:30px;height:30px;display:block}
+.nvpip{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}
+.nvfn{min-width:7ch;color:var(--text);font-weight:500}
+.nvauto{min-height:44px}
+.nvauto[aria-pressed="true"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-bg)}
+.nvchip{min-height:44px;justify-content:center}
+.nvact{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:16px 0 4px;border-top:1px solid var(--line)}
+.nvgo{background:var(--accent);color:var(--on-accent,#fff);border:0;border-radius:8px;padding:10px 24px;min-height:44px;font-weight:500;cursor:pointer;transition:opacity .15s,transform .1s}
+.nvgo:hover{opacity:.9}.nvgo:active{transform:scale(.97)}
+.nvgo:disabled{opacity:.4;cursor:default}
+.nvact .hint{margin:0}
+#nvSt:empty{display:none}
+.nvvk{margin:20px 0 0;font-weight:500;color:var(--text)}
+#nvSt{margin:8px 0 0;font-size:14px;line-height:20px;color:var(--text2)}
+#nvList{max-height:232px;overflow-y:auto;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.nvc{display:flex;gap:12px;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg)}
+.nvc>div{min-width:0}
+.nvc strong{display:block;font-weight:500;overflow-wrap:anywhere}
+.nvc .m{display:inline-flex;flex-wrap:wrap;gap:0 12px;color:var(--text2);font-size:13px;margin-right:8px}
+.nvc .lang{flex:none;min-height:44px}
+#nvVon{margin:0;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;color:var(--text)}
+#nvVon .lang{min-height:44px}
+#nvGenInfo{margin:8px 0 0}
+.nvein{animation:auf .24s var(--ease) both}
+@media (max-width:640px){
+  .nv{padding:12px 16px}
+  .nvs{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0}
+  .nvgo{width:100%}
+  .nvc{flex-wrap:wrap}
+  .nvc .lang{width:100%}
+}
+#eNst,#eHw{min-height:20px;margin:8px 0 0;font-size:14px;line-height:20px;color:var(--text2)}
+#eNst.bad{color:var(--R)}
+#eHw{color:var(--accent)}
+.eoffer{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 16px;font-size:14px;color:var(--text2)}
+#eSum{min-height:96px;font-variant-numeric:tabular-nums}
+#eBrowse{height:480px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:16px}
+#eSum:empty,#eBrowse:empty{display:none}
+@media (max-width:1000px){#eBrowse{height:420px}}
+@media (max-width:640px){.dlg.edit{width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}}
+.rcol{min-width:0}
+.rtool{display:flex;gap:8px;margin-bottom:8px}
+.rtool .fld{flex:1 1 0;min-width:0;padding:8px 12px;font-size:14px}
+.rtool select{flex:none;width:120px;min-width:0;padding:8px;font-size:14px;border-radius:8px;background:var(--raised)}
+#warn2{margin:0 0 16px}
+/* VARIANTE-BEGIN mix */
+
+/* Frontend-Mix (extra/frontend-mix): Ideen aus A (Tasten, Fokusring, Monospace-Zahlen), B (Handy-Leiste nur <= 600 px), C (Hell/Dunkel-Umschalter, Mana-Band am gewaehlten Deck).
+   Desktop-Layout bleibt wie main. Farben je Modus unveraendert aus main; html[data-theme] erzwingt nur Hell oder Dunkel.
+   Frontend mix: ideas from A (keys, focus ring, monospace numbers), B (phone bar, <= 600 px only), C (light/dark switch, mana band on the selected deck). Desktop layout as main. */
+
+/* C: Hell/Dunkel erzwingen. Ohne data-theme gilt die Systemeinstellung (main). Werte = main. */
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark;--B:#6a6076;--rc:#a3a9af;--ru:#b8cad8;--rr:#d8b45a;--rm:#ee7a3e;--hg-op:.42;--art-op:.8}
+html[data-theme="light"]{--B:#3a3340;--rc:#2b2f33;--ru:#8fa3b3;--rr:#b38a2a;--rm:#d4581f;--art-op:.9}
+html[data-theme="light"] body[data-modus="arena"]{--bg:#eceef1;--surface:#f8f9fb;--raised:#e1e4e9;--line:rgba(18,26,38,.12);--text:#14181d;--text2:#444c56;--muted:#5a6370;
+  --accent:#85600f;--accent-bg:#efe6cf;--on-accent:#fff;--hg-op:.22;--lift:inset 0 1px 0 rgba(255,255,255,.7)}
+html[data-theme="light"] body[data-modus="papier"]{--bg:#ece5d8;--surface:#faf6ec;--raised:#e3dac8;--line:rgba(70,50,25,.16);--text:#221b14;--text2:#4f4438;--muted:#645849;
+  --accent:#9a1b1b;--accent-bg:#f1d9d2;--on-accent:#fff;--hg-op:.30;--lift:0 1px 2px rgba(50,32,12,.08),0 10px 22px -14px rgba(50,32,12,.35);--tex:rgba(90,65,30,.045)}
+html[data-theme="dark"] body[data-modus="arena"]{--bg:#121418;--surface:#1b1e24;--raised:#252932;--line:rgba(226,232,240,.10);--text:#e8eaee;--text2:#aeb5be;--muted:#8d96a1;
+  --accent:#e2b95c;--accent-bg:#2c2819;--on-accent:#15130d;--hg-op:.42;--lift:inset 0 1px 0 rgba(255,255,255,.04)}
+html[data-theme="dark"] body[data-modus="papier"]{--bg:#1b1815;--surface:#26221d;--raised:#322d26;--line:rgba(240,225,200,.12);--text:#f0e9dd;--text2:#bdb3a3;--muted:#a0968a;
+  --accent:#ef7068;--accent-bg:#3b211e;--on-accent:#1b1815;--hg-op:.38;--lift:0 1px 2px rgba(0,0,0,.4),0 12px 24px -14px rgba(0,0,0,.7);--tex:rgba(255,235,200,.022)}
+body[data-modus="arena"] #hgA,body[data-modus="papier"] #hgP{opacity:var(--hg-op)}
+.c-logo-inv .seg img,.c-logo-inv .mlogo{filter:invert(1) hue-rotate(180deg)}  /* Logos passen sonst nur zur Systemeinstellung */
+#thBtn{min-width:72px}
+
+/* A: kraeftiger Fokusring (Kontrast zur Flaeche >= 3:1), 4-px-Raster, Zahlen in Monospace */
+:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.rail .rb:focus-visible,.menu button:focus-visible,.nav button:focus-visible{outline-offset:-3px}
+.rail{gap:4px}
+.rail .rm,.clist summary .c,.clist summary .n,.bars>li,.bars .v,.tbl,.eur{font-family:var(--m)}
+.bars>li>span:first-child{font-family:var(--d)}
+.tastenhilfe{position:fixed;right:16px;bottom:16px;z-index:35;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--muted);font:400 12px/16px var(--m)}
+@media (max-width:900px),(hover:none){.tastenhilfe{display:none}}
+
+/* C: Mana-Farbband am gewaehlten Deck (Farben aus dem Deckkopf, gesetzt als --bandx am #rail) */
+.rail .rb[aria-current="true"]{position:relative}
+.rail .rb[aria-current="true"]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:2px;background:var(--bandx,var(--accent))}
+.dhead .band{width:8px;border-radius:4px}
+
+/* B: nur schmale Bildschirme (<= 600 px): Reiter als feste Leiste unten, Ziele ab 44 px, Fenster als Vollbild-Blatt */
+@media (max-width:600px){
+  html{scroll-padding-bottom:88px}
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  .nav{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;margin:0;padding:0 0 env(safe-area-inset-bottom,0px);gap:0;overflow:hidden;
+    background:var(--surface);border-bottom:0;border-top:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .nav.stuck{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .nav .ind{display:none}
+  .nav button{flex:1 1 0;min-width:0;min-height:56px;padding:8px 4px;margin:0;border:0;border-top:3px solid transparent;border-radius:0;font-size:13px;line-height:16px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+  .nav button[aria-selected="true"]{color:var(--accent);background:var(--accent-bg);border-top-color:var(--accent)}
+  .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  .btn,.lang,.copy,.dlg-x,.seg>button,.chip,.menu button,.rail .ico-b,.clist summary{min-height:44px}
+  .btn,.lang,.copy{padding:0 16px}
+  .copy,.dlg-x{min-width:44px}
+  .dlg-x{width:44px;height:44px}
+  .fld,select,.rtool .fld,.rtool select,.wgrid input{min-height:44px;font-size:16px}
+  .clist summary{align-items:center}
+  .frow label.chk{min-height:44px}
+  .dlg,.dlg.klein,.dlg.edit{width:100vw;max-width:none;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}
+  .dlg-k{position:sticky;top:0;z-index:2;background:var(--surface);min-height:56px}
+  .dlg-b{padding:12px 16px 32px}
+}
+
+/* VARIANTE-ENDE */
+
+/* 1.16.0 Frontend schlank. Ruhiger Rahmen: Kopf in einer Zeile, Hintergrundbild gedaempft, keine Akzentlinie oben.
+   Ein Moment: der Deckkopf mit Bild und Farbband. Neu: Aktionsleiste (sticky) und Unterreiter in der Deckansicht, Bereichsmenue im Reiter Planen.
+   4-px-Raster, Ziele ab 44 px, Farben nur aus den Variablen oben. */
+:root{--nav-h:48px}
+/* nur fuer Screenreader: Untertitel, Name des Loeschen-Knopfs */
+.sub,.dact-ende .bl{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Kopf: Logo und Titel links, Modus, Hell/Dunkel, Sync und Sprache rechts, alles 44 px hoch */
+.wrap{padding-top:16px}
+header{align-items:center;flex-wrap:wrap;gap:12px 24px;margin:0 0 8px}
+.brand{flex-direction:row;align-items:center;gap:12px}
+.mlogo{height:32px;width:96px}
+.mlogo:not([hidden])+div{padding-left:12px;border-left:1px solid var(--line)}
+h1{font-size:22px;line-height:28px}
+.hact{flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.hact .seg{padding:3px}
+.hact .seg>button{min-height:36px;padding:0 12px}
+header .btn,header .lang{height:44px}
+header #lang{width:44px;padding:0;font:500 14px/1 var(--d)}
+header .lang{background:var(--surface);color:var(--text)}
+header .lang:hover{background:var(--raised)}
+#thBtn{width:44px;min-width:44px;padding:0;display:inline-grid;place-items:center}
+.hg{height:200px}
+body[data-modus="arena"] #hgA,body[data-modus="papier"] #hgP{opacity:calc(var(--hg-op) * .4)}
+/* Hauptreiter: gross genug zum Treffen, Strich gleitet wie bisher */
+@media (min-width:601px){.nav{margin:0 -16px 24px}.nav button{min-height:48px;padding:12px 16px;font-size:16px}}  /* schmal: feste Leiste unten (Frontend-Mix) */
+/* Deckkopf und Kennzahlen */
+.dhead{padding:20px 24px;margin-bottom:16px}
+.dhead:has(.dart:not(.weg):not(.dfarb)){min-height:160px}
+h2.dname{font-size:28px;line-height:36px}
+.meta{gap:16px 32px;margin-bottom:16px}
+#fremd{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#fremd .lang{min-height:44px}
+/* Aktionsleiste: bleibt beim Scrollen unter den Hauptreitern stehen */
+.dact{position:sticky;top:var(--nav-h);z-index:15;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;padding:8px 0;
+  background:var(--bg);border-bottom:1px solid var(--line)}
+.dact:not(:has(.btn:not(.dmore-b))){display:none}
+.dact .btn{height:44px;padding:0 16px;font:500 14px/20px var(--f);white-space:nowrap}
+.btn.prim{background:var(--accent);border-color:transparent;color:var(--on-accent,#fff)}
+.btn.prim:hover{background:color-mix(in srgb,var(--accent) 86%,var(--text))}
+.dact .dact-ende{margin-left:auto;width:44px;padding:0;justify-content:center;color:var(--text2)}
+/* "Mehr"-Menue: nur schmal sichtbar, dort wandern alle Knoepfe ausser Bearbeiten und .prim hinein (Skript beim Deck-Aufbau) */
+.dmore-w{display:none;position:relative;margin-left:auto}
+.dmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;gap:2px;width:min(240px,calc(100vw - 32px));padding:6px;
+  border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.dmenu[hidden]{display:none}
+.dact-st{margin:0 0 16px;font-size:14px;line-height:20px;color:var(--text2)}
+.dact-st:not(:has(:not(:empty))){display:none}
+.dact-ok{display:block;color:var(--G)}
+/* Unterreiter der Deckansicht */
+.dtabs{display:flex;gap:4px;width:fit-content;max-width:100%;margin:8px 0 24px;padding:3px;border:1px solid var(--line);border-radius:12px;
+  background:var(--raised);overflow-x:auto;scrollbar-width:none}
+.dtabs button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:9px;background:none;color:var(--text2);cursor:pointer;
+  font:500 15px/20px var(--d);white-space:nowrap;transition:background-color .15s,color .15s}
+.dtabs button:hover{color:var(--text)}
+.dtabs button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.dtabs button:focus-visible,.pmenu button:focus-visible{outline-offset:-3px}
+.dpane>.sec:first-child{border-top:0;padding-top:0}
+.dpane>.card:first-child{margin-top:0}
+.dslot{margin-bottom:0}
+.dslot>.card{margin-bottom:16px}
+/* Liste fuer den Import: eingeklappt, Klick oeffnet */
+details.code>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;cursor:pointer;list-style:none}
+details.code>summary::-webkit-details-marker{display:none}
+details.code>summary h2{margin:0 0 4px}
+details.code>summary .ico{color:var(--text2);transition:transform .2s var(--ease)}
+details.code[open]>summary .ico{transform:rotate(180deg)}
+details.code pre{margin-top:16px}
+/* Karten und Abschnitte: echte Ueberschriften statt kleiner grauer Etiketten */
+.card{padding:24px}
+.card h2,.sec h2{font:500 18px/24px var(--d);color:var(--text);margin:0 0 12px}
+body[data-modus="papier"] .sec h2,body[data-modus="papier"] .card h2{font:700 18px/24px var(--serif);color:var(--text)}
+.sec{padding:20px 0}
+.hint{line-height:20px}
+/* Reiter Planen: Bereichsmenue, immer nur ein Bereich sichtbar */
+.pmenu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.pmenu button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text2);cursor:pointer;
+  font:500 15px/20px var(--d);transition:background-color .15s,color .15s,border-color .15s}
+.pmenu button:hover{background:var(--raised);color:var(--text)}
+.pmenu button[aria-selected="true"]{background:var(--accent-bg);border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+body[data-modus="papier"] .pmenu button{border-radius:4px}
+/* Matches, Sammlung, Wildcards: gleiche Abstaende wie die Deckansicht */
+.frow{gap:16px}
+.wgrid{gap:16px}
+.wgrid input{min-height:44px}
+.clist details{padding:8px 0}
+/* Gruen/Rot als Text: mit der Textfarbe gemischt, damit hell und dunkel >= 4.5:1 erreichen */
+.badge.ok,.okt,.dact-ok,.erg .S{color:color-mix(in srgb,var(--G) 60%,var(--text))}
+ul.bad,p.bad,#dactSt .sw-st.bad,.need .short,.erg .N,#eNst.bad{color:color-mix(in srgb,var(--R) 70%,var(--text))}
+.tbl .num{white-space:nowrap}  /* "95 %" nie umbrechen; breite Tabellen scrollen in .tblw */
+/* Fusszeile: drei ruhige Zeilenteile, Tastenhilfe rechts */
+footer{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;line-height:16px}
+.tastenhilfe{position:static;margin-left:auto;padding:0;border:0;background:none}
+@media (max-width:900px){.dact{top:var(--nav-h)}}
+@media (max-width:600px){
+  .wrap{padding-top:12px}
+  header{gap:8px}
+  .mlogo{height:28px;width:84px}
+  h1{font-size:18px;line-height:24px}
+  .hact{width:100%;justify-content:flex-start;flex-wrap:nowrap}
+  .hact .seg>button{padding:0 10px}
+  .hact .sync{margin-left:auto}
+  /* Sync nur als Icon (Name bleibt fuer Screenreader), Deckbild flacher, Fremd-Hinweis in einer Zeile */
+  #syncB{min-width:44px;width:44px;padding:0;justify-content:center}
+  #syncL,#syncC{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dart{height:120px}
+  #fremd{flex-wrap:nowrap;font-size:13px}
+  #fremd .fz{display:none}
+  #fremd .lang{flex:none;width:auto;min-height:44px;padding:0 4px;border:0;background:none;color:var(--accent);text-decoration:underline}
+  /* schmal: Reiter unten (Frontend-Mix), Leiste oben, nur Icons; Name per span.bl fuer Screenreader */
+  .dact{top:0;margin:0 -16px 8px;padding:8px 16px;gap:4px;flex-wrap:nowrap}
+  .dact .btn{width:44px;padding:0;justify-content:center;flex:none}
+  .dact .btn .bl{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dmore-w:not([hidden]){display:block}
+  .dact .dmore-b{display:inline-flex;align-items:center;gap:8px;width:auto;padding:0 12px}
+  .dact .dmenu .btn{width:100%;margin:0;padding:0 12px;justify-content:flex-start;gap:8px;border-color:transparent;background:none;color:var(--text)}
+  .dact .dmenu .btn:hover{background:var(--raised)}
+  .dact .dmenu .btn .bl{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto}
+  .dtabs{width:100%}
+  .dtabs button{flex:1 1 0;padding:0 8px}
+  .card{padding:16px}
+  .dhead{padding:0 16px 16px}
+  .dm-undo{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+}
+</style>
+</head>
+<body>
+<div class="hg" id="hgA" aria-hidden="true"></div><div class="hg" id="hgP" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <div class="brand"><img class="mlogo" id="mlogo" alt="" hidden><div><h1 id="h1"></h1><p class="sub" id="sub"></p></div></div>
+    <div class="hact">
+      <div class="seg" id="modus" role="radiogroup" hidden></div>
+      <div class="sync" id="sync" hidden>
+        <button type="button" class="btn" id="syncB" aria-haspopup="menu" aria-expanded="false" aria-controls="syncM"><span id="syncI"></span><span id="syncL"></span><span id="syncC"></span></button>
+        <div class="menu" id="syncM" role="menu" hidden></div>
+      </div>
+      <button class="lang" id="lang" type="button"></button>
+    </div>
+  </header>
+  <nav class="nav" id="nav" role="tablist" hidden>
+    <span class="ind" id="navInd" aria-hidden="true"></span>
+  </nav>
+  <section id="v-deck" class="deckview">
+    <div class="rcol"><div class="rtool" id="rtool"><input class="fld" id="rq" type="search" autocomplete="off"><select id="rs"></select></div>
+    <nav class="rail" id="rail" aria-label="Decks"></nav></div>
+    <div>
+    <div class="pick"><label for="sel" id="lblDeck"></label><select id="sel"></select><button type="button" class="lang" id="pEd" hidden></button><button type="button" class="lang" id="pNew" hidden></button></div>
+    <p class="hint" id="fremd" hidden></p>
+    <p class="warn" id="warn" hidden></p>
+    <p class="warn" id="warn2" role="status" hidden></p>
+    <div id="out"></div>
+    </div>
+  </section>
+  <dialog id="edlg" class="dlg edit" aria-labelledby="eH">
+    <div class="dlg-k"><h2 id="eH"></h2><button type="button" class="dlg-x" id="eZu"></button></div>
+    <div class="dlg-b"><p class="hint" id="eHint"></p>
+      <div class="eoffer" id="eOffer" role="status" hidden></div>
+      <div id="eStart" hidden></div>
+      <div class="ed"><div>
+      <div class="frow">
+        <label><span id="eLFmt"></span><select id="eFmt"></select></label>
+        <label><span id="eLFarb"></span><select id="eFarb"></select></label>
+        <label><span id="eLThema"></span><input class="fld" id="eThema" maxlength="30" autocomplete="off"></label>
+        <label class="chk"><input type="checkbox" id="eBud"> <span id="eLBud"></span></label>
+      </div>
+      <div class="fgrp"><span id="eLStufe"></span><div class="chips" id="eStufe" role="radiogroup" aria-labelledby="eLStufe"></div><p class="hint" id="eStufeTxt"></p></div>
+      <div class="fgrp"><span id="eLStrat"></span><div class="chips" id="eStrat" role="radiogroup" aria-labelledby="eLStrat"></div></div>
+      <div class="frow">
+        <label><span id="eLName"></span><input class="fld" id="eName" maxlength="60" autocomplete="off" readonly></label>
+      </div>
+      <div class="eline"><p id="eNst" role="status"></p><button type="button" class="lang" id="eFix" hidden></button></div>
+      <textarea class="fld" id="eText" rows="18" spellcheck="false" aria-labelledby="eH"></textarea>
+      <div class="tools">
+        <button type="button" class="lang" id="eCheck"></button>
+        <button type="button" class="lang" id="eBudget"></button>
+        <button type="button" class="copy" id="eSave"></button>
+        <button type="button" class="lang" id="eNew"></button>
+      </div>
+      <p id="eHw" role="status"></p>
+      <p class="stat" id="eStat" role="status"></p>
+      <div id="eOut"></div>
+      </div><div><div id="eSum"></div><div id="eBrowse"></div></div></div>
+    </div>
+  </dialog>
+  <section id="v-plan" hidden><div id="pSlots"></div></section>
+  <section id="v-samml" data-nur="arena" hidden>
+    <div class="card"><h2 id="sH"></h2>
+      <div class="frow">
+        <label><span id="sLQ"></span><input class="fld" id="sQ" type="search" autocomplete="off"></label>
+        <label><span id="sLF"></span><select id="sF"></select></label>
+        <label><span id="sLR"></span><select id="sR"></select></label>
+        <label><span id="sLT"></span><select id="sT"></select></label>
+        <label><span id="sLM"></span><select id="sM"></select></label>
+        <label class="chk"><input type="checkbox" id="sRot"> <span id="sLRot"></span></label>
+      </div>
+      <p class="stat" id="sCount" role="status"></p>
+    </div>
+    <div class="card"><div class="clist one" id="sList"></div>
+      <div class="tools"><button type="button" class="lang" id="sMore" hidden></button></div></div>
+  </section>
+  <section id="v-wild" data-nur="arena" hidden>
+    <div class="card"><h2 id="wH"></h2><p class="hint" id="wHint"></p>
+      <form id="wForm" class="wgrid"></form>
+      <div class="tools"><button type="submit" form="wForm" class="copy" id="wSave"></button>
+        <button type="button" class="lang" id="wLog"></button></div>
+      <p class="stat" id="wStat" role="status"></p>
+    </div>
+  </section>
+  <section id="v-karten" hidden>
+    <div class="card"><h2 id="kH"></h2><p class="hint" id="kHint"></p>
+      <div class="tools" id="tools">
+        <button type="button" class="lang" data-q="neo" id="bNeo"></button>
+        <button type="button" class="lang" data-q="" id="bBau"></button>
+      </div>
+      <p class="stat" id="tstat" role="status"></p>
+      <pre id="tlog" hidden></pre>
+    </div>
+  </section>
+  <footer><span>MTG Deck Manager<span id="ver"></span>, <span id="coll"></span></span><span id="legend"></span><span id="credit"></span></footer>
+  <button type="button" class="toast" id="toast" hidden></button>
+  <dialog id="ldlg" class="dlg klein" aria-labelledby="lH">
+    <div class="dlg-k"><h2 id="lH"></h2><button type="button" class="dlg-x" id="lZu"></button></div>
+    <div class="dlg-b"><p id="lStat"></p><pre id="lLog" hidden></pre></div>
+  </dialog>
+</div>
+<script src="assets/assets.js"></script>
+<script>
+const DATA=/*DATA*/[];
+const PAPIER=/*PAPIER*/[];  // Papier-Decks (decks\papier), getrennt von Arena
+const UI=/*UI*/{};
+const INFO=/*INFO*/{};
+const RAR=["common","uncommon","rare","mythic"];
+const gem=r=>`<i class="gem g-${RAR.includes(r)?r:"x"}" aria-hidden="true"></i>`;
+const rar=(r,n)=>`<span class="rar">${gem(r)}${n!=null?n+"\u2009":""}${(UI[lang].rar||{})[r]||(r==="land"?"L":"?")}</span>`;
+// Bilder nur ueber assets\assets.js; fehlt eine Angabe oder Datei, bleibt es bei Farben
+const AS=window.ASSETS||{};
+// gleiche Grenzen wie der Server (app.py ASSET): eine Ordnerebene, einfache Namen, Bildendungen
+const aUrl=p=>typeof p==="string"&&/^(?:[\w-]+\/)?[\w-]+\.(jpe?g|png|webp|svg)$/i.test(p)?"assets/"+p:"";
+// eigenes Deckbild = Eintrag in assets.js (decks / decksPapier); deckStandard und deckPapier sind nur Platzhalter
+const eigenArt=d=>aUrl(d.modus==="papier"?(AS.decksPapier||{})[d.id]||(AS.decks||{})[d.id]:(AS.decks||{})[d.id]);
+// Deckbild (cls "rt" Liste, "dart" Kopf): eigenes Bild, sonst Farbband aus den Deckfarben (hart gestuft, farblos = grau)
+const bildOf=(d,cls)=>{const s=eigenArt(d);if(s)return img(cls,s);const ps=d.pips||[];
+  return `<span class="${cls} dfarb" style="background:${ps.length?`linear-gradient(to right,${ps.map((p,i)=>`var(--${p}) ${100*i/ps.length}% ${100*(i+1)/ps.length}%`).join(",")})`:"var(--muted)"}"></span>`};
+const img=(cls,src,alt="")=>src?`<img class="${cls}" src="${src}" alt="${alt}" decoding="async" onerror="this.classList.add('weg')">`:"";
+let shown=null;
+// Linien-Icons (lucide-Stil), eine Groesse, eine Strichstaerke
+const ICO={pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+  sync:'<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',pc:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  laptop:'<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9H4Z"/><path d="M2 19h20"/>',
+  build:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',gem:'<path d="M12 3 21 12 12 21 3 12Z"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  // 1.16.0: Aktionsleiste und Kopf
+  book:'<path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2Z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7Z"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+  copy:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+  text:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+  layers:'<path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+  dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>'};
+const ico=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
+const pipsHtml=ps=>ps.map(p=>{const s=aUrl((AS.mana||{})[p]);return s?img("mana",s,p):`<span class="pip" style="background:var(--${p})"></span>`}).join("");
+// Farbband im Deckkopf: harte Stufen je Farbe, kein Verlauf
+const band=ps=>ps.length?`linear-gradient(to bottom,${ps.map((p,i)=>`var(--${p}) ${100*i/ps.length}% ${100*(i+1)/ps.length}%`).join(",")})`:"var(--line)";
+function craftHtml(u,d){
+  const total=RAR.reduce((s,r)=>s+(d.need[r]||0),0);
+  if(!total)return `<span class="badge ok">${u.ready}</span>`;
+  return `<span class="rars">${RAR.filter(r=>d.need[r]).map(r=>rar(r,d.need[r])).join("")}</span>`;
+}
+function brHtml(u,d){
+  const b=d.bracket; if(!b)return "";
+  const salz=b.salz.length?`<p style="margin-top:8px"><b class="badge">${u.salzlbl}</b> ${b.salz.map(s=>esc(u.salz[s]||s)).join(", ")}</p>`:"";
+  return `<div class="sec"><h2>${u.br} ${b.n}: ${u.brnames[b.n]}</h2><p>${esc(b.why[lang])}</p>${salz}
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted);font-size:14px">${u.brnote}</summary><ul class="tips" style="margin-top:8px">${u.brscale.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></details></div>`;
+}
+function cardsHtml(u,d){
+  const row=([n,name,k])=>`<details data-name="${esc(name)}"><summary><span class="n">${n}</span><span>${esc(name)}</span><span class="c">${esc(k.kosten||"")}</span></summary><p>${esc([k.typ,k.pt].filter(Boolean).join(" ")+(k.text?" · "+k.text:""))}</p></details>`;
+  const main=d.cards.slice(0,d.nmain),side=d.cards.slice(d.nmain);
+  return main.map(row).join("")+(side.length?`<div class="side">${d.cmd?"Commander":"Sideboard"}</div>`+side.map(row).join(""):"");
+}
+function missHtml(u,d){
+  if(!d.miss.length)return "";
+  const w=INFO.wild||{};
+  const need=RAR.filter(r=>d.need[r]).map(r=>{const bad=d.need[r]>(w[r]||0);
+    return `<span class="rar ${bad?"short":""}">${gem(r)}${u.rar[r]} ${d.need[r]} / ${w[r]??"?"} ${bad?u.short:u.have}</span>`}).join("");
+  return `<div class="card" data-nur="arena"><h2>${u.missing}</h2><div class="need">${need}</div><ul class="keys">${d.miss.map(([c,r,m])=>`<li><strong>${m}× ${esc(c)}</strong><span>${rar(r)}</span></li>`).join("")}</ul></div>`;
+}
+let lang="en";  // Standard Englisch; alter Schluessel "lang" wird ignoriert
+try{const s=localStorage.getItem("sprache");lang=s==="de"?"de":"en"}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const APP=location.protocol==="http:";  // Programm-Modus: Seite kommt von app.py
+let showView=()=>{}, openEditor=()=>{}, neuesDeck=()=>{}, relabel=()=>{}, kopieren=()=>{};
+let modus="arena";
+if(APP)try{if(localStorage.getItem("modus")==="papier")modus="papier"}catch(e){}
+document.body.dataset.modus=modus;
+const FMTS=["Standard","Alchemy","Explorer","Historic","Timeless","Brawl"],FMTP=["Standard","Pioneer","Modern","Commander"];
+DATA.forEach(d=>d.modus="arena");PAPIER.forEach(d=>d.modus="papier");
+// Decks anderer Spieler (Arena-Vorlagen Player_/Precon_): nur ausblenden, nie loeschen. Wahl im localStorage "dm-fremd" ("1" = zeigen)
+const FREMD_IDS=DATA.filter(d=>d.fremd).map(d=>d.id),FREMD=FREMD_IDS.length;
+let zeigeFremd=false;try{zeigeFremd=localStorage.getItem("dm-fremd")==="1"}catch(e){}
+if(FREMD&&!zeigeFremd){DATA.splice(0,DATA.length,...DATA.filter(d=>!d.fremd));if(INFO.plan_eigen)INFO.plan=INFO.plan_eigen}
+const fremdUm=()=>{try{localStorage.setItem("dm-fremd",zeigeFremd?"0":"1")}catch(e){}location.reload()};
+// aktuelles Deck je Modus: eigener Index, eigener sessionStorage-Schluessel (deck Arena, deckP Papier)
+const LIST=()=>modus==="papier"?PAPIER:DATA;
+const ssKey=m=>m==="papier"?"deckP":"deck";
+// letztes Deck: localStorage (bleibt nach Fensterneustart), einmaliger Rueckfall auf sessionStorage; Schreiben immer in beide
+const getDeck=m=>{try{return localStorage.getItem(ssKey(m))||sessionStorage.getItem(ssKey(m))}catch(e){return null}};
+const setDeck=(m,id)=>{[()=>localStorage,()=>sessionStorage].forEach(f=>{try{f().setItem(ssKey(m),id)}catch(e){}})};
+const idx=m=>{const i=(m==="papier"?PAPIER:DATA).findIndex(x=>x.id===getDeck(m));return i>=0?i:0};
+const curs={arena:idx("arena"),papier:idx("papier")};
+let cur=curs[modus];
+// Hintergrund je Modus: assets.modi.<modus>.{hintergrund,position}; alte Schluessel hintergrund/hintergrundPosition gelten als Rueckfall
+[["arena","hgA"],["papier","hgP"]].forEach(([m,id])=>{const c={hintergrund:AS.hintergrund,position:AS.hintergrundPosition,...((AS.modi||{})[m]||{})},e=$(id),u=aUrl(c.hintergrund);
+  if(u)e.style.backgroundImage=`url("${u}")`;
+  if(/^[\w% .-]+$/.test(c.position||""))e.style.backgroundPosition=c.position});
+// Logo je Modus und Farbschema: dunkler Grund = logos (helle Schrift), heller Grund = logosHell
+const dunkel=()=>matchMedia("(prefers-color-scheme:dark)").matches;
+const logoOf=m=>aUrl(((dunkel()?AS.logos:AS.logosHell||AS.logos)||{})[m]);
+/* ===== window.DM: Schnittstelle fuer ui\*.js (eingefroren ab 1.7.0; jede Datei ist ein klassisches Skript in einer IIFE) =====
+ Basis
+   DM.APP                          bool, true wenn die Seite von app.py kommt (http); als Datei fehlen Server-Funktionen
+   DM.lang()                       "de"|"en"
+   DM.modus()                      "arena"|"papier"
+   DM.t(x)                         String oder {de,en} -> Text der aktuellen Sprache
+   DM.h(tag, attrs, ...kids)       Element bauen; Kinder: Text, Zahl, Node, Array; Text immer als textContent.
+                                   attrs: class, data-*, aria-*, on<ereignis>:fn, style (String). href/src/srcdoc fehlen mit Absicht.
+   DM.api.get(pfad) / .post(pfad, body)   Promise<Objekt der JSON-Antwort> (HTTP-Status in nicht aufzaehlbarem _http); lehnt ab bei Netzfehler oder offline
+   DM.rar(r, n?) / DM.gem(r) / DM.ico(name)   Node (Seltenheit mit Raute+Zahl, Raute, Linien-Icon); name aus ICO: pen plus sync chev pc laptop build gem x
+   DM.on(ev, fn) -> abmelden()     ev: "deck" fn(deck) | "lang" fn("de"|"en") | "modus" fn("arena"|"papier") | "view" fn(id)
+   DM.decks(m?) -> [id,...];  DM.deckNamen(m?) -> [{id,name}] (Name in aktueller Sprache);  DM.deckListe(m?) -> [Deck-Objekt,...];  DM.formate(m?) -> [Format,...]
+                                   m = "arena"|"papier", Standard = aktueller Modus (Arena unveraendert)
+   DM.deck() -> aktuelles Deck-Objekt des aktuellen Modus, undefined wenn es im Papier-Modus noch kein Deck gibt;  DM.refresh() zeichnet die Deckseite neu (z. B. nach geaenderter Bilanz)
+   Deck-Objekt: id name{de,en} format fmt modus("arena"|"papier") pips cards[[n,name,{kosten,typ,pt,text},seltenheit]] nmain need miss bilanz stats modi ...
+                sw{stand,veraltet} nur mit gespeicherter Spielweise von Claude (spielweise.py, ui\spielweise.js)
+                Papier zusaetzlich: cmd (Commander-Deck: cards.slice(nmain) = Kommandeur), legal (Buchstaben aus SPMC), ident (Farbidentitaet), unbekannt (Karten ohne Daten)
+ Einhaenge (id: [a-z0-9-]+, nur: "arena"|"papier"|weglassen = beide, order: Zahl, kleiner = weiter vorn, Standard 100; gleiche id ersetzt)
+   DM.view(id, {tab:{de,en}, nur, order, render(el)})        eigener Reiter; render(el) bei jedem Anzeigen und bei Sprach-/Moduswechsel, el ist vorher leer
+   DM.planSlot(id, {titel:{de,en}, nur, order, render(el)})  Abschnitt im Reiter "Planen"; ohne titel kein Kartenrahmen
+   DM.deckSlot(id, {nur, order, render(d, el)})              Abschnitt unter dem Spielplan jedes Decks (d = Deck, el = leeres div; leer bleibt unsichtbar)
+   DM.metaSlot(id, {nur, order, render(d) -> Node|null})     Eintrag in der Kennzahlen-Zeile; Node z. B. <div><b>Label</b><span class="v">Wert</span></div>
+   DM.syncItem(id, {icon, label:{de,en}, hint:{de,en}, nur, order, run()})   Punkt im Sync-Menue; run() darf Promise liefern; Rueckgabe String|{de,en} wird als Hinweis gezeigt, Wurf als Fehler
+   DM.kartenZusatz(fn(name) -> Node|null)                     Zusatz je Karte in der Kartenliste des Decks (synchron, billig); mehrere moeglich
+   DM.editorHook({nur, body(b) -> b, render(a, el) -> bool})  body: Anfrage an /api/analyse aendern (enthaelt format, text, budget, modus); render: Antwort a in #eOut zeichnen, true = fertig, sonst Standard
+ Additiv ab 1.16.0 (Frontend schlank)
+   DM.aktion(id, {nur, order, render(d, zeile) -> Node|null})  Knopf in der Aktionsleiste des Decks (eingebaut: Bearbeiten 10, Code 40, Text 50, Papier 60);
+                                   zeile = Statuszeile unter der Leiste (leer, darf Text bekommen). Knopf: .btn, Icon per DM.ico, Beschriftung in span.bl
+                                   (bei schmalem Schirm nur Icon); .prim = Hauptknopf, .dact-ende = ganz rechts.
+   DM.fremd() -> {zeigen, ids, umschalten()}   Decks anderer Spieler: gezeigt ja/nein, ihre IDs, Umschalter (laedt neu)
+   deckSlot-Unterreiter: Zuordnung SLOT_REITER (spielen | statistik | verlauf), neue Slots ohne Eintrag landen in "statistik".
+   planSlot-Bereiche: Zuordnung PLAN_BEREICH (craften rotation mana sets vergleich auswertung werkzeuge), ohne Eintrag "werkzeuge".
+ CSS-Bausteine: .seg (Umschalter) .bars (Balken: li > span, span.bar > i[style="--w:0..100"].c-W|U|B|R|G, span.v) .tbl (Tabelle, in .tblw) .diff-plus .diff-minus .eur (nur Zahl, Zeichen kommt aus CSS)
+ [data-nur="arena"|"papier"] blendet sich nach body[data-modus] aus. Fremdtext nie per innerHTML. */
+const REG={view:[],plan:[],deck:[],meta:[],sync:[],zus:[],ed:[],akt:[]};
+const bus={};
+let started=false,active="deck";
+const emit=(ev,a)=>(bus[ev]||[]).forEach(f=>{try{f(a)}catch(e){console.error("DM",ev,e)}});
+const nurOk=x=>!x.nur||x.nur===modus;
+const tx=x=>x==null?"":typeof x==="object"?(x[lang]??x[lang==="de"?"en":"de"]??""):String(x);
+const mk=(tag,a,...kids)=>{const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(a||{})){
+    if(v==null||v===false)continue;
+    if(/^on[a-z]+$/.test(k)){if(typeof v==="function")e.addEventListener(k.slice(2),v);continue}
+    if(!/^[a-z][a-z0-9-]*$/.test(k)||/^(href|src|srcdoc|action|formaction)$/.test(k))continue;
+    if(k==="class")e.className=String(v);else e.setAttribute(k,v===true?"":String(v))}
+  const add=k=>{if(Array.isArray(k))return k.forEach(add);if(k==null||k===false)return;e.append(k instanceof Node?k:document.createTextNode(String(k)))};
+  kids.forEach(add);return e};
+// nur eigene Konstanten und Zahlen laufen hier durch (siehe rar/gem/ico unten), nie Fremdtext
+const nodeOf=html=>{const t=document.createElement("template");t.innerHTML=html;return t.content.firstElementChild};
+const apiFetch=async(p,o)=>{if(!APP)throw new Error("offline");const r=await fetch(p,o);let j;
+  try{j=await r.json()}catch(e){throw new Error("HTTP "+r.status)}
+  if(j&&typeof j==="object")Object.defineProperty(j,"_http",{value:r.status});return j};
+const api={get:p=>apiFetch(p),post:(p,b)=>apiFetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})})};
+const sortReg=a=>a.sort((x,y)=>(x.order-y.order)||(x.id<y.id?-1:1));
+let neuBauen=()=>{};
+const reg=(k,id,o,intern)=>{
+  if(!/^[a-z0-9-]+$/.test(String(id))||!o||typeof o!=="object")return;
+  const a=REG[k],e={order:100,...o,id},i=a.findIndex(x=>x.id===id);
+  if(k==="view"&&!e.el){e.el=$("v-"+id)||(()=>{const sec=mk("section",{id:"v-"+id,hidden:true});document.querySelector("footer").before(sec);return sec})()}
+  if(i<0)a.push(e);else a[i]=e;sortReg(a);if(started&&!intern)neuBauen()};
+const mo=m=>m==="arena"||m==="papier"?m:modus,listOf=m=>mo(m)==="papier"?PAPIER:DATA;
+const DM={APP,lang:()=>lang,modus:()=>modus,t:tx,h:mk,api,
+  rar:(r,n)=>nodeOf(rar(r,n==null?n:Number(n))),gem:r=>nodeOf(gem(r)),ico:n=>nodeOf(ico(n)),
+  on:(ev,fn)=>{if(typeof fn!=="function")return()=>{};(bus[ev]=bus[ev]||[]).push(fn);return()=>{bus[ev]=bus[ev].filter(f=>f!==fn)}},
+  deck:()=>LIST()[cur],refresh:()=>render(),decks:m=>listOf(m).map(x=>x.id),deckNamen:m=>listOf(m).map(x=>({id:x.id,name:tx(x.name)})),
+  deckListe:m=>listOf(m).slice(),formate:m=>(mo(m)==="papier"?FMTP:FMTS).slice(),
+  view:(id,o)=>reg("view",id,o),planSlot:(id,o)=>reg("plan",id,o),deckSlot:(id,o)=>reg("deck",id,o),metaSlot:(id,o)=>reg("meta",id,o),
+  syncItem:(id,o)=>reg("sync",id,o),
+  kartenZusatz:fn=>{if(typeof fn==="function"){REG.zus.push(fn);if(started)render()}},
+  editorHook:o=>{if(o&&typeof o==="object")REG.ed.push(o)},
+  aktion:(id,o)=>reg("akt",id,o),fremd:()=>({zeigen:zeigeFremd||!FREMD,ids:FREMD_IDS.slice(),umschalten:fremdUm})};
+window.DM=Object.freeze(DM);
+/* ===== window.DMEditor: Schnittstelle fuer ui\kartenbrowser.js, deckstand.js, editor.js (eingefroren ab 1.9.0) =====
+ on("open"|"close"|"text"|"fmt"|"saved", fn) -> abmelden()   open: Editor geoeffnet (auch bei "Neu"), close: geschlossen, text: Textfeld geaendert, fmt: Format gewechselt, saved: Speichern ok
+ text() / setText(t)   Deckliste lesen / setzen (setText loest "input" aus)       fmt() / modus()   Format / "arena"|"papier"
+ offen()               ID des geoeffneten Decks oder null (neues Deck)             slot("browse"|"sum")   #eBrowse / #eSum (auch "eBrowse"/"eSum")
+ hinweis(x)            Zeile fester Hoehe im Editor; String oder {de,en}; null/"" leert
+ setName({farben,thema,strategie,stufe,budget})   additiv (1.9.0): setzt die Namensfelder; farben "" = farblos, stufe 1-5 oder "B3"/"P3"; meldet "name" (ui\editor.js hoert zu)
+ oeffnen(deck|id)      additiv (fuer ui\legal.js 1.0.0): oeffnet den Editor mit einem Deck des aktuellen Modus (wie "Im Editor öffnen"); true wenn geoeffnet
+ Weitere Ereignisse: on("name", fn) bekommt das Objekt von setName. window.DMNamen (ui\editor.js): FARBEN, STRATEGIEN, STUFEN, chip() fuer ui\neudeck.js */
+const EDI={offen:null,bus:{}};
+const edEmit=(ev,a)=>(EDI.bus[ev]||[]).forEach(f=>{try{f(a)}catch(e){console.error("DMEditor",ev,e)}});
+window.DMEditor=Object.freeze({
+  on:(ev,fn)=>{if(typeof fn!=="function")return()=>{};(EDI.bus[ev]=EDI.bus[ev]||[]).push(fn);return()=>{EDI.bus[ev]=EDI.bus[ev].filter(f=>f!==fn)}},
+  text:()=>$("eText").value,setText:t=>{$("eText").value=String(t==null?"":t);$("eText").dispatchEvent(new Event("input",{bubbles:true}))},
+  fmt:()=>$("eFmt").value,modus:()=>modus,offen:()=>EDI.offen,
+  slot:n=>({browse:$("eBrowse"),sum:$("eSum")})[String(n).replace(/^e/i,"").toLowerCase()]||null,
+  hinweis:x=>{$("eHw").textContent=tx(x)},setName:n=>edEmit("name",n),
+  oeffnen:d=>{const x=typeof d==="string"?LIST().find(y=>y.id===d):LIST().find(y=>y===d);if(!APP||!x)return false;openEditor(x);return true}});
+$("eText").addEventListener("input",()=>edEmit("text",$("eText").value));
+$("eFmt").addEventListener("change",()=>edEmit("fmt",$("eFmt").value));
+
+// Deck waehlen ohne Springen: nur scrollen, wenn der Deckkopf oben unter der Reiterleiste verschwunden ist
+function waehle(i){const imRail=!!document.activeElement?.closest?.("#rail");cur=i;
+  setDeck(modus,LIST()[cur].id);render();
+  if(imRail)$("rail").querySelector(`[data-i="${i}"]`)?.focus({preventScroll:true});
+  const o=$("out").getBoundingClientRect().top;
+  if(o<72)window.scrollTo({top:scrollY+o-88,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+const T0={h1:{de:"MTG Deck-Manager",en:"MTG Deck Manager"}};
+const L={
+  de:{rot:"Rotation",rotTxt:(n,w)=>`${n} ${n===1?"Karte verlässt":"Karten verlassen"} Standard ${w}:`,bil:"Bilanz",
+      txt:"Als Text kopieren",txthint:"Arena-Code für den Import in Arena, Text für Moxfield, MTGGoldfish und Co.",edit:"Im Editor öffnen",
+      eigen:"Eigenes Deck aus dem Editor, ohne Spielweise-Texte.",swVon:"Erzeugt von Claude am",swAlt:"passt nicht mehr zur aktuellen Liste",bearb:"Bearbeiten",neu:"Neues Deck",zu:"Schließen",log:"Sync-Protokoll",sync:"Sync",syncT:"Mit Arena abgleichen",
+      mNeo:"Arena auf diesem PC, offen, nicht im Match",mBau:"Seite aus vorhandenen Daten",mWild:"Zahlen aus dem Arena-Log",appsub:"Decks bauen, prüfen und spielen, mit Sammlung und Wildcards aus Arena.",appsubP:"Decks bauen, prüfen und spielen, mit eigener Sammlung, Preisen und Budget für Papier.",
+      kopP:"Nach Papier kopieren",kopOk:"Als Papier-Deck kopiert. Papier-Modus wird geöffnet.",kopDa:"Gibt es schon als Papier-Deck. Papier-Modus wird geöffnet.",kopErr:"Kopieren fehlgeschlagen.",
+      txthintP:"Kartenliste für Moxfield, MTGGoldfish und Co.",leerT:"Noch keine Papier-Decks",
+      leerD:"Papier-Decks sind von deinen Arena-Decks getrennt. Baue ein neues Deck oder öffne im Arena-Modus ein Deck und wähle „Nach Papier kopieren“.",
+      unbek:n=>`Für ${n} ${n===1?"Karte":"Karten"} fehlen noch Kartendaten (Preise, Legalität). Sie werden beim nächsten Abgleich geladen.`,
+      fremdWeg:n=>`${n} ${n===1?"Deck":"Decks"} anderer Spieler ausgeblendet (Arena-Vorlagen).`,fremdDa:n=>`${n} ${n===1?"Deck":"Decks"} anderer Spieler werden gezeigt.`,fremdEin:"Zeigen",fremdAus:"Ausblenden",
+      suche:"Decks suchen",sort:"Sortierung",sorts:[["","Reihenfolge"],["name","Name"],["fmt","Format"],["zeit","Zuletzt"],["win","Siegquote"]],
+      zuFrage:"Ungespeicherte Änderungen verwerfen?",umbFrage:(a,n)=>`Deck umbenennen?\n${a} → ${n}`,umbErr:"Gespeichert, aber das Umbenennen ist fehlgeschlagen:",
+      umbOffen:"Ein Umbenennen wurde nicht abgeschlossen. Bitte „python -I umbenennen.py --reparieren“ ausführen.",nameBad:"Der Name ist ungültig oder schon vergeben.",
+      aktionen:"Deck-Aktionen",mehr:"Mehr",ansicht:"Deckansicht",planMenu:"Bereiche im Reiter Planen",sprache:"Sprache: English"},
+  en:{rot:"Rotation",rotTxt:(n,w)=>`${n} ${n===1?"card leaves":"cards leave"} Standard ${w}:`,bil:"Record",
+      txt:"Copy as text",txthint:"Arena code for the Arena import, text for Moxfield, MTGGoldfish and others.",edit:"Open in editor",
+      eigen:"Own deck from the editor, without play guide texts.",swVon:"Generated by Claude on",swAlt:"no longer matches the current list",bearb:"Edit",neu:"New deck",zu:"Close",log:"Sync log",sync:"Sync",syncT:"Sync with Arena",
+      mNeo:"Arena on this PC, open, not in a match",mBau:"Page from existing data",mWild:"Numbers from the Arena log",appsub:"Build, check and play decks, with collection and wildcards from Arena.",appsubP:"Build, check and play decks, with your own collection, prices and budget for paper.",
+      kopP:"Copy to paper",kopOk:"Copied as a paper deck. Opening paper mode.",kopDa:"Already exists as a paper deck. Opening paper mode.",kopErr:"Copy failed.",
+      txthintP:"Card list for Moxfield, MTGGoldfish and others.",leerT:"No paper decks yet",
+      leerD:"Paper decks are kept apart from your Arena decks. Build a new deck, or open a deck in Arena mode and choose “Copy to paper”.",
+      unbek:n=>`${n} ${n===1?"card has":"cards have"} no card data yet (prices, legality). They load with the next sync.`,
+      fremdWeg:n=>`${n} ${n===1?"deck":"decks"} from other players hidden (Arena presets).`,fremdDa:n=>`${n} ${n===1?"deck":"decks"} from other players shown.`,fremdEin:"Show",fremdAus:"Hide",
+      suche:"Search decks",sort:"Sort",sorts:[["","Order"],["name","Name"],["fmt","Format"],["zeit","Recent"],["win","Win rate"]],
+      zuFrage:"Discard unsaved changes?",umbFrage:(a,n)=>`Rename deck?\n${a} → ${n}`,umbErr:"Saved, but the rename failed:",
+      umbOffen:"A rename did not finish. Please run “python -I umbenennen.py --reparieren”.",nameBad:"The name is invalid or already taken.",
+      aktionen:"Deck actions",mehr:"More",ansicht:"Deck view",planMenu:"Sections of the Plan tab",sprache:"Language: Deutsch"}};
+// 1.16.0: Unterreiter der Deckansicht und Bereiche im Reiter Planen. Zuordnung per Slot-ID; unbekannte deckSlots -> "statistik", planSlots -> "werkzeuge"
+const REITER=[["spielen",{de:"Spielen",en:"Play"}],["statistik",{de:"Statistik",en:"Stats"}],["verlauf",{de:"Verlauf & Notizen",en:"History & notes"}]];
+const SLOT_REITER={ergebnis:"statistik",siegquote:"statistik",pergebnis:"statistik",psiegquote:"statistik",statistik:"statistik",verlauf:"verlauf",notiz:"verlauf"};
+const BEREICHE=[["craften",{de:"Craften",en:"Crafting"},{de:"Einkauf",en:"Shopping"}],["rotation",{de:"Rotation",en:"Rotation"}],["mana",{de:"Mana-Rechner",en:"Mana calculator"}],
+  ["sets",{de:"Packs und Sets",en:"Packs and sets"}],["vergleich",{de:"Vergleich",en:"Compare"}],["auswertung",{de:"Auswertung",en:"Results"}],["werkzeuge",{de:"Werkzeuge",en:"Tools"}]];
+const PLAN_BEREICH={craft:"craften","wildcard-rang":"craften",einkauf:"craften",rotation:"rotation",mana:"mana",sets:"sets",meta:"vergleich",vergleich:"vergleich",auswertung:"auswertung",namen:"werkzeuge",papierkorb:"werkzeuge"};
+const merk=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}};
+let reiter=merk("dm-deckreiter")||"spielen",bereich=merk("dm-planbereich");
+function bilanz(b){const s=b.filter(x=>x[1]==="S").length;return b.length?`${s}–${b.length-s} (${Math.round(100*s/b.length)} %)`:"–"}
+function plainText(d){const row=([n,name])=>n+" "+name,s=d.cards.slice(d.nmain).map(row),m=d.cards.slice(0,d.nmain).map(row).join("\n");
+  return d.cmd?"Commander\n"+s.join("\n")+"\n\nDeck\n"+m:m+(s.length?"\n\nSideboard\n"+s.join("\n"):"")}
+async function copyText(t,btn,label,done){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove()}
+  const s=btn.querySelector(".bl")||btn;btn.style.minWidth=btn.offsetWidth+"px";s.textContent=done;setTimeout(()=>s.textContent=label,1500);
+  // nur Icon sichtbar (schmaler Schirm): Rueckmeldung in der Statuszeile unter der Leiste
+  if(s!==btn&&s.getBoundingClientRect().width<2&&$("dactSt")){const m=mk("span",{class:"dact-ok",role:"status"},done);$("dactSt").append(m);setTimeout(()=>m.remove(),1500)}}
+// Deckleiste und #sel: Suche + Sortierung; data-i und option-Wert bleiben der Original-Index
+const quote=d=>{const b=d.bilanz||[];return b.length?b.filter(x=>x[1]==="S").length/b.length:-1};
+function ordnung(){const q=$("rq").value.trim().toLowerCase(),k=$("rs").value,D=LIST(),nm=i=>D[i].name[lang],fm=i=>String(D[i].fmt||"");
+  const o=D.map((d,i)=>i).filter(i=>!q||(nm(i)+" "+D[i].id).toLowerCase().includes(q));
+  const c={name:(x,y)=>nm(x).localeCompare(nm(y)),fmt:(x,y)=>fm(x).localeCompare(fm(y))||nm(x).localeCompare(nm(y)),
+    zeit:(x,y)=>String(D[y].geaendert||"").localeCompare(String(D[x].geaendert||"")),
+    win:(x,y)=>((quote(D[x])<0)-(quote(D[y])<0))||quote(D[y])-quote(D[x])}[k];
+  return c?o.sort(c):o}
+function railDraw(){const l=L[lang],D=LIST(),ord=ordnung(),f=$("fremd");
+  f.hidden=modus!=="arena"||!FREMD;
+  if(!f.hidden)f.replaceChildren(...(m=>[m[1],mk("span",{class:"fz"},m[2])])((zeigeFremd?l.fremdDa:l.fremdWeg)(FREMD).match(/^([^(]*?)( \(.*|\.)?$/)||["",String(FREMD),""])," ",mk("button",{type:"button",class:"lang",onclick:fremdUm},zeigeFremd?l.fremdAus:l.fremdEin));
+  $("rq").placeholder=l.suche;$("rq").setAttribute("aria-label",l.suche);
+  if($("rs").dataset.l!==lang){let v=$("rs").value;if(!$("rs").dataset.l){try{v=localStorage.getItem("railSort")||""}catch(e){}}
+    $("rs").replaceChildren(...l.sorts.map(([k,t])=>mk("option",{value:k},t)));$("rs").value=l.sorts.some(x=>x[0]===v)?v:"";$("rs").dataset.l=lang;$("rs").setAttribute("aria-label",l.sort)}
+  const so=ord.includes(cur)||!D[cur]?ord:[cur,...ord];
+  $("sel").innerHTML=so.map(i=>{const x=D[i];return `<option value="${i}" ${i===cur?"selected":""}>${esc(x.name[lang])} [${x.modi||"–"}]${x.bracket?" B"+x.bracket.n:""}</option>`}).join("");
+  $("rail").innerHTML=ord.map(i=>{const x=D[i];return `<div class="ri"><button type="button" class="rb" data-i="${i}"${i===cur?' aria-current="true"':""}>${bildOf(x,"rt")}<span class="rn">${esc(x.name[lang])}</span><span class="rm">${pipsHtml(x.pips)}<span>${x.bracket?"B"+x.bracket.n:""}</span><span>${x.modi||"–"}</span></span></button>${APP?`<button type="button" class="ico-b" data-e="${i}" title="${l.bearb}" aria-label="${l.bearb}: ${esc(x.name[lang])}">${ico("pen")}</button>`:""}</div>`}).join("")+(APP?`<button type="button" class="radd" id="radd"><span class="pl">${ico("plus")}</span><span>${l.neu}</span></button>`:"");
+  $("rail").querySelectorAll(".rb").forEach(b=>b.onclick=()=>waehle(+b.dataset.i));
+  $("rail").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>openEditor(LIST()[+b.dataset.e]));
+  if(APP)$("radd").onclick=()=>neuesDeck()}
+function render(){
+  const u=UI[lang],l=L[lang],d=LIST()[cur],pap=modus==="papier";
+  document.documentElement.lang=lang; document.title=APP?T0.h1[lang]:u.title;
+  $("h1").textContent=APP?T0.h1[lang]:u.title; $("sub").textContent=APP?(modus==="papier"?l.appsubP:l.appsub):u.sub; $("lblDeck").textContent=u.deck;
+  $("lang").textContent=lang==="de"?"EN":"DE";$("lang").setAttribute("aria-label",u.lang);$("lang").title=l.sprache;  // zeigt die Zielsprache, kurz
+  $("coll").textContent=u.coll+" "+(INFO.coll||"?");
+  // Alter der Sammlung im Browser aus dem heutigen Datum (INFO.today ist nur das Baudatum)
+  const tage=Math.round((new Date().setHours(0,0,0,0)-new Date((INFO.coll||"")+"T00:00:00"))/864e5);
+  $("warn").hidden=pap||!(tage>0); $("warn").textContent=u.old.replace("{d}",INFO.coll).replace("{n}",tage);
+  if(tage===1)$("warn").textContent=$("warn").textContent.replace("Tagen","Tag").replace("days","day");
+  $("legend").textContent=(pap?["S","P","M","C"]:["S","A","E","H","T","B"]).map(k=>k+" "+u.modinames[k]).join(", ");
+  $("credit").textContent=(lang==="de"?"Design nach ":"Design after ")+"Damir Sokolovsky (unslop, CC BY 4.0)";
+  railDraw();
+  if(APP){
+    $("pEd").hidden=!d;$("pEd").innerHTML=ico("pen");$("pEd").title=l.bearb;$("pEd").setAttribute("aria-label",l.bearb);
+    $("pNew").innerHTML=ico("plus");$("pNew").title=l.neu;$("pNew").setAttribute("aria-label",l.neu)}
+  if(!d){shown=null;$("out").classList.remove("neu");
+    $("out").innerHTML=pap?`<div class="card"><h2>${l.leerT}</h2><p class="hint">${l.leerD}</p>${APP?`<div class="tools"><button class="btn" id="leerNeu" type="button">${ico("plus")}<span>${l.neu}</span></button></div>`:""}</div>`:"";
+    if(pap&&APP)$("leerNeu").onclick=()=>neuesDeck();
+    return}
+    const sec=(c,h)=>c?h:"";
+  $("out").classList.toggle("neu",d.id!==shown);shown=d.id;
+  $("out").innerHTML=`
+  <div class="dhead">${bildOf(d,"dart")}<div class="dtxt"><span class="band" style="background:${band(d.pips)}"></span><div><h2 class="dname">${esc(d.name[lang])}</h2><p><span class="dmana">${pipsHtml(d.pips)}</span>${esc(d.archetype[lang])}</p></div></div></div>
+  <div class="meta"><div><b>${u.fmt}</b><span class="v">${esc(d.format[lang])}</span></div><div><b>${u.modi}</b><span class="modi">${[...(pap?"SPMC":"SAEHTB")].map(m=>`<abbr class="${(d.modi||"").includes(m)?"on":""}" title="${u.modinames[m]}">${m}</abbr>`).join("")}</span>${pap&&d.legal_hinweis?` <small class="hint">${esc(d.legal_hinweis[lang])}</small>`:""}</div><div data-nur="arena"><b>${u.br}</b>${d.bracket?`<span class="badge">B${d.bracket.n} ${u.brnames[d.bracket.n]}</span>`:"–"}</div><div data-nur="arena"><b>${u.craft}</b>${craftHtml(u,d)}</div><div><b>${l.bil}</b><span class="v">${bilanz(d.bilanz||[])}</span></div></div>
+  <div class="dact" id="dact" role="toolbar" aria-label="${l.aktionen}"></div><p class="dact-st" id="dactSt"></p>
+  <div class="dtabs" id="dtabs" role="tablist" aria-label="${l.ansicht}"></div>
+  <div class="dslots" id="dslots"><div class="dpane" id="dp-spielen" role="tabpanel" aria-labelledby="dt-spielen">
+  ${sec(d.idea[lang],`<div class="sec"><h2>${u.idea}</h2><p class="idea">${esc(d.idea[lang])}</p>${d.sw?`<p class="hint sw-z" id="swZeile">${l.swVon} ${esc(String(d.sw.stand||"").slice(0,10))}${d.sw.veraltet?` · <span class="sw-alt">${l.swAlt}</span>`:""}</p>`:""}</div>`)}
+  ${sec(d.eigen,`<div class="sec"><p class="hint">${l.eigen}</p></div>`)}
+  ${sec(d.unbekannt,`<div class="sec"><p class="hint">${l.unbek(d.unbekannt)}</p></div>`)}
+  ${brHtml(u,d)}
+  ${sec(d.rotiert&&d.rotiert.length,`<div class="sec"><h2>${l.rot}</h2><p>${esc(l.rotTxt((d.rotiert||[]).length,(INFO.rotwann||{})[lang]||""))}</p><p class="hint" style="margin-top:8px">${(d.rotiert||[]).map(esc).join(", ")}</p></div>`)}
+  ${sec(d.plan.length,`<div class="sec"><h2>${u.plan}</h2><ol class="steps">${d.plan.map(s=>`<li><span class="t">${esc(s.t[lang])}</span><p>${esc(s.d[lang])}</p></li>`).join("")}</ol></div>`)}
+  ${sec(d.keys.length,`<div class="sec"><h2>${u.keys}</h2><ul class="keys">${d.keys.map(k=>`<li><strong>${esc(k[0])}</strong><span>${esc(k[1][lang])}</span></li>`).join("")}</ul></div>`)}
+  ${sec(d.mull[lang]||d.weak[lang],`<div class="two sec">
+    <div><h2>${u.mull}</h2><p>${esc(d.mull[lang])}</p></div>
+    <div><h2>${u.weak}</h2><p>${esc(d.weak[lang])}</p></div>
+  </div>`)}
+  ${sec(d.tips[lang].length,`<div class="sec"><h2>${u.tips}</h2><ul class="tips">${d.tips[lang].map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`)}
+  ${missHtml(u,d)}
+  <div class="card"><h2>${u.cards}</h2><p class="hint" style="margin-bottom:12px">${u.cardshint}</p><div class="clist">${cardsHtml(u,d)}</div></div>
+  <div class="dpslots"></div>
+  <details class="card code"><summary><span><h2>${pap?u.list:u.imp}</h2><span class="hint">${pap?l.txthintP:l.txthint}</span></span>${ico("chev")}</summary><pre id="code">${esc(pap?plainText(d):d.code)}</pre></details>
+  </div>${REITER.slice(1).map(([k])=>`<div class="dpane" id="dp-${k}" role="tabpanel" aria-labelledby="dt-${k}"></div>`).join("")}</div>`;
+  // Einhaenge aus ui\*.js; ein Fehler darin darf die Seite nicht stoppen
+  const sicher=(n,f)=>{try{return f()}catch(e){console.error("DM",n,e)}};
+  const mt=$("out").querySelector(".meta");
+  REG.meta.filter(nurOk).forEach(m=>sicher(m.id,()=>{const n=m.render(d);if(n instanceof Node)mt.append(n)}));
+  // Aktionsleiste: eingebaute Knoepfe und DM.aktion, nach order; Beschriftung in span.bl (schmal: nur Icon)
+  // kurz = sichtbare Beschriftung (damit die Leiste in eine Zeile passt), label = Tooltip und aria-label
+  const ab=(id,icon,label,cls,fn,kurz)=>mk("button",{type:"button",class:"btn"+(cls?" "+cls:""),id,title:label,"aria-label":label,onclick:fn},nodeOf(ico(icon)),mk("span",{class:"bl"},kurz||label));
+  const kC="Code",kT="Text",kP=lang==="de"?"Nach Papier":"To paper";
+  const ein=[APP&&{order:10,id:"ed",render:()=>ab("ed","pen",l.bearb,"",()=>openEditor(d))},
+    !pap&&{order:40,id:"cp",render:()=>ab("cp","copy",u.copy,"prim",e=>copyText(d.code,e.currentTarget,kC,u.copied),kC)},
+    {order:50,id:"cpt",render:()=>ab("cpt","text",l.txt,"",e=>copyText(plainText(d),e.currentTarget,kT,u.copied),kT)},
+    APP&&!pap&&{order:60,id:"cpp",render:()=>ab("cpp","layers",l.kopP,"",()=>kopieren(d),kP)}].filter(Boolean);
+  const leiste=$("dact"),zeile=$("dactSt");
+  sortReg([...ein,...REG.akt.filter(nurOk)]).forEach(a=>sicher(a.id,()=>{const n=a.render(d,zeile);if(n instanceof Node)leiste.append(n)}));
+  if(leiste.querySelectorAll(".prim").length>1)$("cp")?.classList.remove("prim");  // ein Hauptknopf: fehlt die Spielweise, ist das "erzeugen"
+  // Schmal (<600px): nur Bearbeiten und .prim bleiben in der Leiste, alle uebrigen (auch eingehaengte) wandern ins "Mehr"-Menue
+  const alle=[...leiste.children],mehr=mk("div",{class:"dmore-w"}),
+    mb=mk("button",{type:"button",class:"btn dmore-b",id:"dMore","aria-expanded":"false","aria-controls":"dMoreM"},nodeOf(ico("dots")),mk("span",null,l.mehr)),
+    mm=mk("div",{class:"dmenu",id:"dMoreM",hidden:true});
+  const zu=fokus=>{mm.hidden=true;mb.setAttribute("aria-expanded","false");if(fokus)mb.focus()};
+  mb.onclick=()=>{const auf=mm.hidden;mm.hidden=!auf;mb.setAttribute("aria-expanded",String(auf))};
+  mehr.onkeydown=e=>{if(e.key==="Escape"&&!mm.hidden){e.stopPropagation();zu(true)}};
+  mehr.addEventListener("focusout",e=>{if(!mehr.contains(e.relatedTarget))zu(false)});
+  mm.onclick=e=>{if(e.target.closest(".btn")){zu(false);if(!document.querySelector("dialog[open]"))mb.focus()}};
+  mehr.append(mb,mm);leiste.append(mehr);mehrZu=()=>{if(!mm.hidden)zu(false)};
+  verteile=()=>{const eng=MQ.matches;zu(false);
+    alle.forEach(n=>{if(eng&&n.id!=="ed"&&!n.classList.contains("prim"))mm.append(n);else leiste.insertBefore(n,mehr)});
+    mehr.hidden=!mm.children.length};
+  verteile();
+  // Unterreiter: Spielen (fest), Statistik, Verlauf; ein Reiter ohne Slots faellt weg
+  const slots=REG.deck.filter(nurOk),rOf=m=>REITER.some(r=>r[0]===SLOT_REITER[m.id])?SLOT_REITER[m.id]:"statistik";
+  const da=REITER.filter(([k])=>k==="spielen"||slots.some(m=>rOf(m)===k));
+  if(!da.some(r=>r[0]===reiter))reiter="spielen";
+  $("dtabs").hidden=da.length<2;
+  $("dtabs").replaceChildren(...da.map(([k,t])=>mk("button",{type:"button",role:"tab",id:"dt-"+k,"data-r":k,"aria-controls":"dp-"+k,onclick:()=>zeigeReiter(k)},tx(t))));
+  slots.forEach(m=>{const el=mk("div",{class:"dslot","data-slot":m.id}),r=rOf(m);(r==="spielen"?$("dp-spielen").querySelector(".dpslots"):$("dp-"+r)).append(el);sicher(m.id,()=>m.render(d,el))});
+  $("dtabs").onkeydown=e=>pfeile(e,"[role=tab]",b=>zeigeReiter(b.dataset.r,true));
+  zeigeReiter(reiter);
+  if(REG.zus.length)$("out").querySelectorAll(".clist details[data-name]").forEach(det=>{const c=det.querySelector("summary .c");
+    REG.zus.forEach(f=>sicher("kartenZusatz",()=>{const n=f(det.dataset.name);if(n instanceof Node)c.append(n)}))});
+  if(started&&d.id!==lastEmit){lastEmit=d.id;emit("deck",d)}
+}
+let lastEmit=null;
+// Aktionsleiste: bei Breitenwechsel Knoepfe neu auf Leiste und "Mehr" verteilen (verteile setzt render())
+const MQ=matchMedia("(max-width:600px)");let verteile=()=>{},mehrZu=()=>{};MQ.addEventListener("change",()=>verteile());
+// Touch (iOS) gibt dem Knopf keinen Fokus, focusout kommt dann nie: Tipp ausserhalb schliesst das Mehr-Menue
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".dmore-w"))mehrZu()});
+// Pfeiltasten in Reiterleisten (Rechts/Links/Pos1/Ende); fn bekommt den Ziel-Knopf
+const pfeile=(e,sel,fn)=>{const bs=[...e.currentTarget.querySelectorAll(sel)],i=bs.indexOf(document.activeElement);if(i<0)return;
+  const z={ArrowRight:(i+1)%bs.length,ArrowLeft:(i-1+bs.length)%bs.length,Home:0,End:bs.length-1}[e.key];if(z===undefined)return;e.preventDefault();fn(bs[z])};
+// Unterreiter der Deckansicht zeigen und merken (localStorage dm-deckreiter)
+function zeigeReiter(k,fokus){reiter=k;merk("dm-deckreiter",k);
+  $("dtabs").querySelectorAll("[role=tab]").forEach(b=>{const an=b.dataset.r===k;b.setAttribute("aria-selected",String(an));b.tabIndex=an?0:-1;if(an&&fokus)b.focus()});
+  REITER.forEach(([r])=>{const p=$("dp-"+r);if(p)p.hidden=r!==k})}
+// Programm-Modus: nur wenn die Seite von app.py kommt (http), nicht als Datei
+function start(){
+if(APP){
+  const T={de:{
+      mGrp:"Spielmodus",mArena:"MTG Arena",mPapier:"Papier-Magic",fertig:"Fertig.",
+      wH:"Wildcards eintragen",wHint:"Zahlen aus Arena (Profil, Wildcards). Werden beim Auslesen der Karten automatisch aus dem Arena-Log übernommen.",save:"Speichern",
+      wLog:"Aus Arena-Log übernehmen",wOk:"Gespeichert, Seite wird neu geladen.",kH:"Karten auslesen",
+      kHint:"Liest deine Sammlung und deine Wildcards aus dem laufenden Arena. Arena muss offen sein, am besten im Reiter Decks. Nicht mitten im Match starten.",
+      neo:"Sammlung von diesem PC lesen",bau:"Nur neu bauen",run:"Läuft … (kann einige Minuten dauern)",
+      ok:"Fertig, Seite wird neu geladen.",err:"Fehler, Details unten.",tot:"Programm beendet. Bitte über die Desktop-Verknüpfung neu starten.",
+      names:{common:"Common",uncommon:"Uncommon",rare:"Rare",mythic:"Mythic"},stand:"Stand",
+      eH:"Deck-Editor",eHint:"Liste aus Arena, Moxfield oder einer Meta-Seite einfügen oder ein Deck aus Deckbuilding öffnen. Prüfen zeigt Legalität, Wildcard-Bedarf und Ersatz aus deiner Sammlung. Budget-Version tauscht so lange, bis die Wildcards reichen.",
+      eLName:"Name (Vorschau)",eLFmt:"Format",eCheck:"Prüfen",eBudget:"Budget-Version erzeugen",eSave:"Speichern",eNew:"Neu",eRun:"Prüfe …",
+      eRes:"Ergebnis",eCards:"Karten (Deck + Sideboard)",eLegal:"Legal im Format.",eOver:"Mehr Wildcards nötig, als du hast. Budget-Version erzeugen tauscht gegen eigene Karten.",
+      eSwaps:"Getauscht (Vorschlag, nicht getestet)",statt:"statt",eMiss:"Fehlende Karten",eAlt:"Ersatz aus deiner Sammlung:",eNoAlt:"kein passender Ersatz",
+      eSaved:"Gespeichert, Seite wird neu geladen.",eNeed:"Name, Format und Liste nötig.",
+      pOk:"Mit deinen Wildcards baubar",pOkH:"Jedes Deck für sich gerechnet; mehrere zusammen können die Wildcards übersteigen.",pNo:"Wildcards reichen noch nicht",pNone:"Noch kein Deck komplett baubar.",pCards:"Fehlende Karten über alle Decks",
+      pHint:"Oben stehen Karten, die mehrere Decks brauchen: Dort bringt jede Wildcard am meisten. Rotierende Karten lohnen sich nur kurz.",
+      pDone:"Alle Decks sind komplett, nichts zu craften.",rotb:"rotiert",deck1:"Deck",deckN:"Decks",
+      sH:"Sammlung",sLQ:"Suche (Name oder Text)",sLF:"Farbe",sLR:"Seltenheit",sLT:"Typ",sLM:"Format",sLRot:"nur rotierende",sLoad:"Lade Sammlung …",
+      sKarten:"Karten",sEx:"Exemplare",sMore:"Mehr anzeigen",alle:"alle",
+      farben:{W:"Weiß",U:"Blau",B:"Schwarz",R:"Rot",G:"Grün",C:"farblos",M:"mehrfarbig"},
+      typen:{Cre:"Kreatur",Inst:"Spontanzauber",Sorc:"Hexerei",Ench:"Verzauberung",Art:"Artefakt",Plane:"Planeswalker",Land:"Land"}},
+    en:{
+      mGrp:"Game mode",mArena:"MTG Arena",mPapier:"Paper Magic",fertig:"Done.",
+      wH:"Enter wildcards",wHint:"Numbers from Arena (profile, wildcards). Taken from the Arena log automatically when reading cards.",save:"Save",
+      wLog:"Take from Arena log",wOk:"Saved, reloading.",kH:"Read cards",
+      kHint:"Reads your collection and wildcards from the running Arena. Arena must be open, ideally on the Decks tab. Do not start mid-match.",
+      neo:"Read collection on this PC",bau:"Rebuild only",run:"Running … (may take a few minutes)",
+      ok:"Done, reloading.",err:"Error, details below.",tot:"Program has ended. Please restart it from the desktop shortcut.",
+      names:{common:"Common",uncommon:"Uncommon",rare:"Rare",mythic:"Mythic"},stand:"As of",
+      eH:"Deck editor",eHint:"Paste a list from Arena, Moxfield or a meta site, or open a deck from Deckbuilding. Check shows legality, wildcard need and replacements from your collection. Budget version swaps until your wildcards are enough.",
+      eLName:"Name (preview)",eLFmt:"Format",eCheck:"Check",eBudget:"Make budget version",eSave:"Save",eNew:"New",eRun:"Checking …",
+      eRes:"Result",eCards:"cards (deck + sideboard)",eLegal:"Legal in the format.",eOver:"Needs more wildcards than you have. Make budget version swaps in your own cards.",
+      eSwaps:"Swapped (suggestion, untested)",statt:"instead of",eMiss:"Missing cards",eAlt:"Replacement from your collection:",eNoAlt:"no matching replacement",
+      eSaved:"Saved, reloading.",eNeed:"Name, format and list required.",
+      pOk:"Buildable with your wildcards",pOkH:"Each deck counted on its own; several together may exceed your wildcards.",pNo:"Not enough wildcards yet",pNone:"No deck fully buildable yet.",pCards:"Missing cards across all decks",
+      pHint:"Cards at the top are needed by several decks: every wildcard counts most there. Rotating cards only pay off briefly.",
+      pDone:"All decks are complete, nothing to craft.",rotb:"rotates",deck1:"deck",deckN:"decks",
+      sH:"Collection",sLQ:"Search (name or text)",sLF:"Colour",sLR:"Rarity",sLT:"Type",sLM:"Format",sLRot:"rotating only",sLoad:"Loading collection …",
+      sKarten:"cards",sEx:"copies",sMore:"Show more",alle:"all",
+      farben:{W:"White",U:"Blue",B:"Black",R:"Red",G:"Green",C:"colourless",M:"multicolour"},
+      typen:{Cre:"Creature",Inst:"Instant",Sorc:"Sorcery",Ench:"Enchantment",Art:"Artifact",Plane:"Planeswalker",Land:"Land"}}};
+  Object.assign(T.de,{eHintP:"Liste aus Moxfield, Archidekt oder einer Meta-Seite einfügen oder ein Deck aus Deckbuilding öffnen. Papier-Decks lassen sich auch mit Regelfehlern speichern; Prüfen zeigt sie an. Commander: zuerst „Commander“ mit dem Kommandeur, dann „Deck“ mit 99 Karten."});
+  Object.assign(T.en,{eHintP:"Paste a list from Moxfield, Archidekt or a meta site, or open a deck from Deckbuilding. Paper decks can be saved even with rule errors; Check shows them. Commander: first “Commander” with your commander, then “Deck” with 99 cards."});
+  // Editor und Sync-Protokoll sind Dialoge; Reiter kommen aus REG.view
+  const post=async(url,body)=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});return [r,await r.json()]};
+  // Meldungen: Text oder {de,en} (App); Subprozess-Ausgabe roh
+  const zeige=(j,r)=>(j.teile||[["HTTP "+r.status,false,JSON.stringify(j)]]).map(([n,ok,o])=>(ok?"✓ ":"✗ ")+tx(n)+(o?"\n  "+tx(o).split("\n").slice(-4).join("\n  "):"")).join("\n");
+  const ping=()=>fetch("/api/status").then(r=>r.json()).then(j=>{$("ver").textContent=" v"+j.version;$("warn2").textContent=L[lang].umbOffen;$("warn2").hidden=!j.umbenennen_offen}).catch(()=>{});
+  const opt=(sel,pairs)=>{const v=sel.value;sel.innerHTML=pairs.map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join("");sel.value=v||""};
+  // Craft-Plan
+  const planRender=el=>{const t=T[lang],p=INFO.plan||{karten:[],decks:[]},nm=id=>{const d=DATA.find(x=>x.id===id);return d?d.name[lang]:id};
+    const needTxt=n=>RAR.some(r=>n[r])?`<span class="rars">${RAR.filter(r=>n[r]).map(r=>rar(r,n[r])).join("")}</span>`:UI[lang].ready;
+    const dl=a=>`<ul class="keys">${a.map(x=>`<li><strong>${esc(x.name[lang])}</strong><span>${needTxt(x.need)}</span></li>`).join("")}</ul>`;
+    const ok=p.decks.filter(x=>x.ok),no=p.decks.filter(x=>!x.ok);
+    el.innerHTML=`<div class="card"><h2>${t.pOk}</h2><p class="hint" style="margin-bottom:8px">${t.pOkH}</p>${ok.length?dl(ok):`<p class="hint">${t.pNone}</p>`}</div>
+      ${no.length?`<div class="card"><h2>${t.pNo}</h2>${dl(no)}</div>`:""}
+      <div class="card"><h2>${t.pCards}</h2>${p.karten.length?`<p class="hint" style="margin-bottom:12px">${t.pHint}</p><ul class="keys">${p.karten.map(k=>`<li><strong>${k.n}× ${esc(k.name)}</strong><span class="rars">${rar(k.r)}${k.rot?`<span class="rotk">${t.rotb}</span>`:""}</span><span style="flex-basis:100%;text-align:left" class="hint">${k.decks.length} ${k.decks.length===1?t.deck1:t.deckN}: ${k.decks.map(i=>esc(nm(i))).join(", ")}</span></li>`).join("")}</ul>`:`<p class="hint">${t.pDone}</p>`}</div>`};
+  reg("plan","craft",{nur:"arena",order:15,render:planRender},true);
+  // Sammlung
+  let SAM=null,sLimit=200;
+  const samFilter=()=>{const q=$("sQ").value.trim().toLowerCase(),f=$("sF").value,r=$("sR").value,ty=$("sT").value,m=$("sM").value,rot=$("sRot").checked;
+    return SAM.filter(c=>(!q||c.name.toLowerCase().includes(q)||c.x.toLowerCase().includes(q))&&(!f||(f==="C"?!c.f:f==="M"?c.f.length>1:c.f.includes(f)))
+      &&(!r||c.r===r)&&(!ty||c.t.includes(ty))&&(!m||c.m.includes(m))&&(!rot||c.rot))};
+  const samRender=()=>{if(!SAM)return;const t=T[lang],a=samFilter();
+    $("sCount").textContent=`${a.length} ${t.sKarten}, ${a.reduce((s,c)=>s+c.n,0)} ${t.sEx}`;
+    $("sList").innerHTML=a.slice(0,sLimit).map(c=>`<details><summary><span class="n">${c.n}</span><span>${esc(c.name)}</span><span class="c"><span>${esc(c.k)}</span>${rar(c.r)}<span>${c.m||"–"}</span>${c.rot?`<span class="rotk">${t.rotb}</span>`:""}</span></summary><p>${esc(c.t+(c.x?" · "+c.x:""))}</p></details>`).join("");
+    $("sMore").hidden=a.length<=sLimit};
+  const samLaden=async()=>{if(SAM)return samRender();$("sCount").textContent=T[lang].sLoad;
+    try{const r=await fetch("/api/sammlung"),j=await r.json();if(!r.ok){$("sCount").textContent=tx(j.fehler)||T[lang].tot;return}SAM=j}catch(e){$("sCount").textContent=T[lang].tot;return}samRender()};
+  ["sQ","sF","sR","sT","sM","sRot"].forEach(id=>$(id).addEventListener("input",()=>{sLimit=200;samRender()}));
+  $("sMore").onclick=()=>{sLimit+=500;samRender()};
+  // Ansichten
+  // Arena: Decks, Matches (ui\matches.js), Planen, Sammlung, Wildcards; Papier: Decks, Matches, Planen
+  // alte Adressen; Matches und Sammlung heissen im Papier-Modus pmatches und psamml (und umgekehrt)
+  const VMAP={papier:{matches:"pmatches",samml:"psamml"},arena:{pmatches:"matches",psamml:"samml"}};
+  // "#plan/<bereich>" waehlt den Bereich im Reiter Planen; "#craft" = Bereich Craften
+  const hashId=h=>{const [v,b]=String(h).split("/");if(v==="craft"||v==="craft-plan")bereich="craften";else if(v==="plan"&&b)bereich=b;
+    h=({craft:"plan","craft-plan":"plan",karten:"deck",edit:"deck"})[v]||v;return (VMAP[modus]||{})[h]||h};
+  const bOf=s=>BEREICHE.some(b=>b[0]===PLAN_BEREICH[s.id])?PLAN_BEREICH[s.id]:"werkzeuge";
+  // Reiter Planen: Menue oben, je Bereich ein Feld; gezeichnet wird ein Bereich erst, wenn er zum ersten Mal sichtbar wird
+  // (weniger gleichzeitige Anfragen an app.py); sichtbar ist immer nur der gewaehlte Bereich
+  let planOffen={};
+  const planSlots=()=>{const box=$("pSlots");box.replaceChildren();planOffen={};
+    // Reihenfolge: Arena Meta, Craft, Rotation, Sets; Papier Einkauf, Meta, Rotation (zentral, unabhaengig von order in ui\*.js)
+    const PO={papier:{einkauf:5}}[modus]||{};
+    const sl=REG.plan.filter(nurOk).sort((x,y)=>(PO[x.id]??x.order)-(PO[y.id]??y.order));
+    const da=BEREICHE.filter(([k])=>sl.some(s=>bOf(s)===k));
+    if(!da.some(b=>b[0]===bereich))bereich=da.length?da[0][0]:"";
+    box.append(mk("div",{class:"pmenu",role:"tablist","aria-label":L[lang].planMenu,onkeydown:e=>pfeile(e,"[role=tab]",b=>planBereich(b.dataset.b,true))},
+      da.map(([k,t,tp])=>mk("button",{type:"button",role:"tab",id:"pt-"+k,"data-b":k,"aria-controls":"pg-"+k,onclick:()=>planBereich(k)},tx(modus==="papier"&&tp?tp:t)))));
+    da.forEach(([k])=>box.append(mk("div",{class:"pgrp",id:"pg-"+k,role:"tabpanel","aria-labelledby":"pt-"+k})));
+    planOffen.slots=sl;planBereich(bereich)};
+  const planZeichnen=k=>{if(planOffen[k]||!$("pg-"+k))return;planOffen[k]=true;
+    (planOffen.slots||[]).filter(s=>bOf(s)===k).forEach(s=>{let body;
+      const w=s.titel?mk("div",{class:"card pslot","data-slot":s.id},mk("h2",null,tx(s.titel)),body=mk("div",{class:"pbody"})):body=mk("div",{class:"pslot","data-slot":s.id});
+      $("pg-"+k).append(w);try{s.render(body)}catch(e){console.error("DM",s.id,e)}})};
+  const planBereich=(k,fokus)=>{bereich=k;merk("dm-planbereich",k);planZeichnen(k);
+    $("pSlots").querySelectorAll(".pmenu [role=tab]").forEach(b=>{const an=b.dataset.b===k;b.setAttribute("aria-selected",String(an));b.tabIndex=an?0:-1;if(an&&fokus)b.focus()});
+    $("pSlots").querySelectorAll(".pgrp").forEach(g=>{g.hidden=g.id!=="pg-"+k});
+    if(active==="plan"&&k)history.replaceState(null,"","#plan/"+k)};
+  [["deck","Decks","Decks",10,null,null],["plan","Planen","Plan",30,null,planSlots],["samml","Sammlung","Collection",40,"arena",()=>samLaden()],
+   ["wild","Wildcards","Wildcards",50,"arena",null]].forEach(([id,de,en,order,nur,render])=>reg("view",id,{tab:{de,en},order,nur,render,builtin:true},true));
+  const viewsNow=()=>REG.view.filter(nurOk);
+  const markNav=()=>$("nav").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-selected",b.dataset.v===active);b.tabIndex=b.dataset.v===active?0:-1});
+  $("nav").onkeydown=e=>{const bs=[...$("nav").querySelectorAll("button")],i=bs.indexOf(document.activeElement);if(i<0)return;
+    const z={ArrowRight:(i+1)%bs.length,ArrowLeft:(i-1+bs.length)%bs.length,Home:0,End:bs.length-1}[e.key];if(z===undefined)return;
+    e.preventDefault();bs[z].focus();showView(bs[z].dataset.v)};
+  const buildNav=()=>{const nav=$("nav");nav.querySelectorAll("button").forEach(b=>b.remove());
+    viewsNow().forEach(v=>nav.append(mk("button",{type:"button",role:"tab","data-v":v.id,onclick:()=>showView(v.id)},tx(v.tab))));markNav()};
+  const runView=x=>{if(!x||!x.render)return;if(!x.builtin)x.el.replaceChildren();try{x.render(x.el)}catch(e){console.error("DM",x.id,e)}};
+  showView=v=>{v=hashId(v);const vs=viewsNow();if(!vs.some(x=>x.id===v))v="deck";active=v;
+    REG.view.forEach(x=>{x.el.hidden=x.id!==v});markNav();
+    history.replaceState(null,"","#"+v);runView(vs.find(x=>x.id===v));emit("view",v);zeiger()};
+  // Reiter-Strich gleitet unter den aktiven Reiter (nur transform, kein width)
+  const zeiger=(sofort)=>{const a=document.querySelector('.nav [aria-selected="true"]'),z=$("navInd");if(!a)return;
+    if(sofort)z.style.transition="none";z.style.transform=`translateX(${a.offsetLeft}px) scaleX(${a.offsetWidth})`;
+    if(sofort)requestAnimationFrame(()=>requestAnimationFrame(()=>z.style.transition=""))};
+  addEventListener("resize",()=>zeiger(true));document.fonts?.ready.then(()=>zeiger(true));
+  // Sync-Menue: eingebaute Punkte plus DM.syncItem, gefiltert nach Modus
+  const bi=(sid,icon,k,hk,nur)=>({sid,icon,nur,label:{de:T.de[k],en:T.en[k]},hint:{de:L.de[hk],en:L.en[hk]},builtin:true});
+  const SYNC0=[bi("neo","pc","neo","mNeo","arena"),bi("","build","bau","mBau"),bi("wild","gem","wLog","mWild","arena")];
+  const menuItems=()=>[...SYNC0,...REG.sync.map(x=>({...x,sid:x.id}))].filter(nurOk);
+  const menuBauen=()=>$("syncM").replaceChildren(...menuItems().map(it=>mk("button",{type:"button",role:"menuitem",tabindex:"-1","data-s":it.sid},
+    nodeOf(ico(ICO[it.icon]?it.icon:"gem")),mk("span",null,mk("b",null,tx(it.label)),mk("small",null,tx(it.hint))))));
+  // Umschalter Arena/Papier: kleine Logos, sonst Text; grosses Logo im Kopf
+  const markeBild=()=>{const g=$("mlogo"),s=logoOf(modus);g.hidden=!s;if(s){g.alt=T[lang][modus==="arena"?"mArena":"mPapier"];g.src=s}};
+  const modusBar=()=>{const t=T[lang],g=$("modus");g.hidden=false;g.setAttribute("aria-label",t.mGrp);markeBild();
+    g.replaceChildren(...["arena","papier"].map(m=>{const name=m==="arena"?t.mArena:t.mPapier;
+      const b=mk("button",{type:"button",role:"radio","aria-checked":String(m===modus),tabindex:m===modus?"0":"-1","data-m":m,title:name,onclick:()=>setModus(m)});
+      b.append(m==="arena"?"Arena":lang==="de"?"Papier":"Paper");return b}))};  // 1.16.0: kurzer Text statt Mini-Logo, das Logo steht im Kopf
+  $("mlogo").onerror=()=>{$("mlogo").hidden=true};
+  matchMedia("(prefers-color-scheme:dark)").addEventListener("change",modusBar);
+  // Wechsel mit weicher Ueberblendung (View Transition, 250 ms); bei reduzierter Bewegung sofort
+  const setModus=(m,fokus)=>{const f=()=>{if(fokus)$("modus").querySelector('[aria-checked="true"]')?.focus()};
+    if(m===modus)return f();
+    const tun=()=>{curs[modus]=cur;modus=m;cur=Math.min(curs[m],Math.max(0,LIST().length-1));lastEmit=null;try{localStorage.setItem("modus",m)}catch(e){}document.body.dataset.modus=m;neuBauen();emit("modus",m);f()};
+    if(document.startViewTransition&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.startViewTransition(tun);else tun()};
+  $("modus").onkeydown=e=>{const k={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key],ms=["arena","papier"];
+    if(k===undefined&&e.key!=="Home"&&e.key!=="End")return;e.preventDefault();
+    setModus(e.key==="Home"?ms[0]:e.key==="End"?ms[1]:ms[(ms.indexOf(modus)+k+2)%2],true)};
+  const edModus=()=>{const t=T[lang];opt($("eFmt"),(modus==="papier"?FMTP:FMTS).map(f=>[f,f]));if(!$("eFmt").value)$("eFmt").value="Standard";$("eHint").textContent=modus==="papier"?t.eHintP:t.eHint};
+  neuBauen=()=>{buildNav();menuBauen();modusBar();edModus();active=hashId(active);if(!viewsNow().some(x=>x.id===active))active="deck";showView(active);render()};
+  const lbl=()=>{const t=T[lang],l=L[lang];
+    $("warn2").textContent=l.umbOffen;$("syncL").textContent=l.sync;$("syncB").title=l.syncT;$("lH").textContent=l.log;
+    ["eZu","lZu"].forEach(id=>{$(id).innerHTML=ico("x");$(id).title=l.zu;$(id).setAttribute("aria-label",l.zu)});
+    menuBauen();buildNav();modusBar();
+    $("wH").textContent=t.wH;$("wHint").textContent=t.wHint+(INFO.wild?.stand?" "+t.stand+" "+INFO.wild.stand+".":"");$("wSave").textContent=t.save;$("wLog").textContent=t.wLog;
+    const wv=Object.fromEntries([...$("wForm").elements].map(e=>[e.name,e.value]));  // Sprachwechsel behaelt ungespeicherte Eingaben
+    $("wForm").innerHTML=RAR.map(r=>`<label><span class="rar">${gem(r)}${t.names[r]}</span><input type="number" name="${r}" min="0" max="9999" step="1" required value="${Number(wv[r]||INFO.wild?.[r]||0)}"></label>`).join("");
+    $("kH").textContent=t.kH;$("kHint").textContent=t.kHint;$("bNeo").textContent=t.neo;$("bBau").textContent=t.bau;
+    ["eH","eHint","eLName","eLFmt","eCheck","eBudget","eSave","eNew","sH","sLQ","sLF","sLR","sLT","sLM","sLRot","sMore"].forEach(id=>$(id).textContent=t[id]);
+    edModus();
+    opt($("sF"),[["",t.alle],...Object.entries(t.farben)]);
+    opt($("sR"),[["",t.alle],...RAR.map(r=>[r,t.names[r]])]);
+    opt($("sT"),[["",t.alle],...Object.entries(t.typen)]);
+    opt($("sM"),[["",t.alle],...Object.entries(UI[lang].modinames).filter(([k])=>"SAEHTB".includes(k))]);
+    samRender();zeiger(true)};
+  $("nav").hidden=false; lbl(); showView(location.hash.slice(1)); ping();
+  addEventListener("hashchange",()=>showView(location.hash.slice(1)));
+  // Sync-Menue: oeffnet unter dem Knopf, Pfeiltasten, Esc und Klick daneben schliessen
+  $("sync").hidden=false;$("syncI").innerHTML=ico("sync");$("syncC").innerHTML=ico("chev");
+  $("pEd").hidden=$("pNew").hidden=false;$("pEd").onclick=()=>{const x=LIST()[cur];if(x)openEditor(x)};$("pNew").onclick=()=>neuesDeck();
+  const menuZu=fokus=>{if($("syncM").hidden)return;$("syncM").hidden=true;$("syncB").setAttribute("aria-expanded","false");if(fokus)$("syncB").focus()};
+  $("syncB").onclick=()=>{if(!$("syncM").hidden)return menuZu();$("syncM").hidden=false;$("syncB").setAttribute("aria-expanded","true");$("syncM").querySelector("button").focus()};
+  $("syncM").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;menuZu(true);
+    const it=menuItems().find(x=>x.sid===b.dataset.s);if(!it)return;
+    if(!it.builtin)return syncRun(it);
+    if(it.sid==="wild")$("wLog").click();else document.querySelector(`#tools [data-q="${it.sid}"]`).click()};
+  const syncRun=async it=>{const t=T[lang];syncState(true,t.run,false,"item");let msg,bad=false;
+    try{const r=await it.run();msg=r?tx(r):t.fertig}catch(e){msg=(e&&e.message)||t.err;bad=true}
+    syncState(false,msg,bad,"item");$("syncB").disabled=false};
+  const items=()=>[...$("syncM").querySelectorAll("button")];
+  $("syncM").onkeydown=e=>{const bs=items(),i=bs.indexOf(document.activeElement),n=bs.length;
+    const z={ArrowDown:(i+1)%n,ArrowUp:(i-1+n)%n,Home:0,End:n-1}[e.key];if(z===undefined)return;e.preventDefault();bs[z].focus()};
+  $("syncB").onkeydown=e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;e.preventDefault();
+    if($("syncM").hidden)$("syncB").click();const bs=items();bs[e.key==="ArrowDown"?0:bs.length-1].focus()};
+  $("sync").addEventListener("focusout",e=>{if(!$("sync").contains(e.relatedTarget))menuZu()});
+  document.addEventListener("click",e=>{if(!$("sync").contains(e.target))menuZu()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")menuZu(true)});
+  // Laufanzeige am Sync-Knopf und kurzer Hinweis unten rechts; Klick auf den Hinweis zeigt die Details
+  const syncState=(busy,text,fehler,ziel)=>{$("sync").classList.toggle("busy",busy);$("syncB").disabled=busy||!fehler;
+    const h=$("toast");h.textContent=text;h.classList.toggle("bad",!!fehler);h.hidden=!text;h.dataset.ziel=ziel;
+    clearTimeout(h._z);if(!busy)h._z=setTimeout(()=>h.hidden=true,fehler?8000:4000)};
+  // Hinweis anklicken: Wildcards-Meldungen im Reiter, Sync-Laeufe im Protokoll-Fenster
+  $("toast").onclick=()=>{$("toast").hidden=true;const z=$("toast").dataset.ziel;if(z==="wild"){showView("wild");return $("wSave").focus()}
+    if(z==="item")return;logZeigen();$("ldlg").showModal()};
+  const logZeigen=()=>{$("lStat").textContent=$("tstat").textContent;$("lLog").textContent=$("tlog").textContent;$("lLog").hidden=$("tlog").hidden};
+  $("lZu").onclick=()=>$("ldlg").close();
+  $("ldlg").addEventListener("close",()=>$("syncB").focus());  // Hinweis ist dann schon weg
+  fetch("/api/ergebnisse").then(r=>r.json()).then(e=>{DATA.forEach(d=>d.bilanz=e[d.id]||[]);render()}).catch(()=>{});
+  if(PAPIER.length)fetch("/api/ergebnisse?modus=papier").then(r=>r.json()).then(e=>{PAPIER.forEach(d=>d.bilanz=e[d.id]||[]);if(modus==="papier")render()}).catch(()=>{});
+  relabel=()=>{lbl();runView(viewsNow().find(x=>x.id===active))};  // Sprachwechsel: nach render() neu beschriften
+  setInterval(ping,15000);  // Lebenszeichen, sonst endet app.py
+  document.addEventListener("visibilitychange",ping); window.addEventListener("focus",ping);
+  // Karten auslesen
+  document.querySelectorAll("#tools button").forEach(b=>b.onclick=async()=>{
+    const t=T[lang],bs=document.querySelectorAll("#tools button");bs.forEach(x=>x.disabled=true);
+    $("tstat").textContent=t.run;$("tlog").hidden=true;syncState(true,t.run,false,"karten");
+    try{const [r,j]=await post("/api/bauen"+(b.dataset.q?"/"+b.dataset.q:""));
+      $("tlog").textContent=zeige(j,r);$("tlog").hidden=false;
+      if(j.ok){$("tstat").textContent=t.ok;setTimeout(()=>location.reload(),1500)}else{$("tstat").textContent=t.err}
+    }catch(e){$("tstat").textContent=t.tot;$("tlog").hidden=true}
+    bs.forEach(x=>x.disabled=false);if($("ldlg").open)logZeigen();syncState(false,$("tstat").textContent,$("tstat").textContent!==t.ok,"karten")});
+  // Wildcards
+  const wSend=async(url,body)=>{const t=T[lang];$("wSave").disabled=$("wLog").disabled=true;syncState(true,t.run,false,"wild");
+    try{const [r,j]=await post(url,body);
+      if(j.ok){$("wStat").textContent=t.wOk+" "+(j.teile[0]?.[2]||"");setTimeout(()=>location.reload(),1200)}else{$("wStat").textContent=t.err+" "+zeige(j,r)}
+    }catch(e){$("wStat").textContent=t.tot}
+    $("wSave").disabled=$("wLog").disabled=false;syncState(false,$("wStat").textContent,!$("wStat").textContent.startsWith(t.wOk),"wild")};
+  $("wForm").onsubmit=e=>{e.preventDefault();const fd=new FormData($("wForm"));wSend("/api/wildcards",Object.fromEntries(RAR.map(r=>[r,Number(fd.get(r))])))};
+  $("wLog").onclick=()=>wSend("/api/wildcards/log");
+  // Deck-Editor
+  const eRender=a=>{const t=T[lang],u=UI[lang],li=x=>`<li>${esc(tx(x))}</li>`;  // fehler/hinweise: Text oder {de,en}
+    if(!a.need||!a.wild){const f=a.fehler||[],hw=a.hinweise||[];
+      $("eOut").innerHTML=`<div class="card">${f.length?`<ul class="bad">${f.map(li).join("")}</ul>`:a.format?`<p class="okt">${t.eLegal}</p>`:""}${hw.length?`<ul class="tips">${hw.map(li).join("")}</ul>`:""}</div>`;return}
+    const need=RAR.map(r=>{const bad=a.need[r]>a.wild[r];return `<span class="rar ${bad?"short":""}">${gem(r)}${u.rar[r]} ${a.need[r]} / ${a.wild[r]} ${bad?u.short:u.have}</span>`}).join("");
+    const swaps=a.getauscht.length?`<h2 style="margin-top:16px">${t.eSwaps}</h2><ul class="keys">${a.getauscht.map(([alt,neu,n])=>`<li><strong>${n}× ${esc(neu)}</strong><span>${t.statt} ${esc(alt)}</span></li>`).join("")}</ul>`:"";
+    const miss=a.miss.length?`<h2 style="margin-top:16px">${t.eMiss}</h2><ul class="keys">${a.miss.map(([c,r,m,alt])=>`<li><strong>${m}× ${esc(c)} ${rar(r)}</strong><span>${alt.length?t.eAlt+" "+alt.map(([n,f])=>esc(n)+(f<99?" ("+f+")":"")).join(", "):t.eNoAlt}</span></li>`).join("")}</ul>`:"";
+    $("eOut").innerHTML=`<div class="card"><h2>${t.eRes}</h2><p>${esc(a.format)} · ${a.anzahl[0]} + ${a.anzahl[1]} ${t.eCards}</p>
+      ${a.fehler.length?`<ul class="bad">${a.fehler.map(li).join("")}</ul>`:`<p class="okt">${t.eLegal}</p>`}
+      <div class="need" style="margin-top:12px">${need}</div>${a.ueber.length?`<p class="hint">${t.eOver}</p>`:""}${swaps}${miss}</div>`};
+  const eBtns=on=>["eCheck","eBudget","eSave","eNew"].forEach(id=>$(id).disabled=!on);
+  const analyse=async budget=>{const t=T[lang];eBtns(false);$("eStat").textContent=t.eRun;
+    try{let body={text:$("eText").value,format:$("eFmt").value,budget,modus};
+      REG.ed.filter(nurOk).forEach(x=>{try{if(x.body)body=x.body(body)||body}catch(e){console.error("DM editorHook",e)}});
+      const [,a]=await post("/api/analyse",body);
+      if(budget&&a.text){DMEditor.setText(a.text);$("eBud").checked=true;$("eBud").dispatchEvent(new Event("change",{bubbles:true}))}  // Haken statt "-Budget" im Namen
+      let fertig=false;
+      REG.ed.filter(nurOk).forEach(x=>{if(!fertig&&x.render)try{fertig=!!x.render(a,$("eOut"))}catch(e){console.error("DM editorHook",e)}});
+      if(!fertig)eRender(a);$("eStat").textContent=""}catch(e){$("eStat").textContent=t.tot}
+    eBtns(true)};
+  $("eCheck").onclick=()=>analyse(false);
+  $("eBudget").onclick=()=>analyse(true);
+  // Editor auf Anfang: Deck d oder neu (null); meldet "open" an DMEditor
+  const eReset=d=>{EDI.offen=d?d.id:null;$("eName").value=d?d.id:"";
+    $("eText").value=d?(d.quelle||"").split("\n").filter(z=>!/^\s*#\s*Format:/i.test(z)).join("\n").trim():"";EDI.base=$("eText").value;
+    $("eOut").innerHTML="";$("eStat").textContent="";$("eHw").textContent="";edEmit("open")};
+  const edDirty=()=>$("eText").value!==EDI.base||$("eName").dataset.touched==="1";
+  $("eNew").onclick=()=>{eReset(null);$("eText").focus()};
+  // Speichern: bei geaendertem Namen erst unter der alten ID (ueberschreiben), dann ein Paar umbenennen
+  $("eSave").onclick=async()=>{const t=T[lang],l=L[lang],nm=$("eName"),alt=EDI.offen,neu=nm.dataset.id||"",name=alt||neu;
+    if(!name||!$("eText").value.trim()){$("eStat").textContent=t.eNeed;return}
+    if(nm.dataset.ok==="0"){$("eStat").textContent=l.nameBad;return}
+    const rename=!!alt&&!!neu&&neu!==alt;
+    if(rename&&!confirm(l.umbFrage(alt,neu)))return;
+    eBtns(false);$("eStat").textContent=t.run;
+    try{const [r,j]=await post("/api/deck",{name,format:$("eFmt").value,text:$("eText").value,ueberschreiben:alt!==null,modus});
+      let id=j.id||(j.ok?name:"");if(id)setDeck(modus,id);
+      if(j.ok){const warn=(j.teile||[]).some(x=>!x[1]);  // Papier: gespeichert, aber Regelfehler zeigen
+        edEmit("saved");
+        if(rename){const [r2,j2]=await post("/api/decks/umbenennen",{paare:[{modus,alt,neu}],trocken:false});
+          if(!j2||!j2.ok){$("eStat").textContent=l.umbErr+" "+(((j2&&j2.fehler)||[]).map(tx).join(" ")||"HTTP "+r2.status);eBtns(true);return}
+          id=(j2.umbenannt||{})[alt]||neu;setDeck(modus,id)}  // gespeicherte IDs auf die neue ID
+        try{sessionStorage.setItem("editorWieder",id)}catch(e){}
+        $("eStat").textContent=t.eSaved+(warn?"\n"+zeige(j,r):"");setTimeout(()=>{location.hash="#deck";location.reload()},warn?4000:1000)}else{$("eStat").textContent=t.err+" "+zeige(j,r)}
+    }catch(e){$("eStat").textContent=t.tot}
+    eBtns(true)};
+  openEditor=d=>{$("eFmt").value=d.fmt||"Standard";edOpen();eReset(d);$("eText").focus()};
+  // Editor als Fenster im Fenster: schliesst mit X oder Esc (bei Aenderungen mit Rueckfrage), Klick daneben schliesst nicht (Eingaben bleiben)
+  const edOpen=()=>{if(!$("edlg").open)$("edlg").showModal()};
+  $("eZu").onclick=()=>{if(!edDirty()||confirm(L[lang].zuFrage))$("edlg").close()};
+  $("edlg").addEventListener("cancel",e=>{if(edDirty()&&!confirm(L[lang].zuFrage))e.preventDefault()});
+  $("edlg").addEventListener("close",()=>{if($("edlg").open)return;edEmit("close");EDI.offen=null});  // close kommt asynchron: schon wieder geoeffnet = ignorieren
+  neuesDeck=()=>{edOpen();$("eNew").click()};
+  // Arena-Deck als Papier-Deck kopieren, dann in den Papier-Modus wechseln (auch wenn es das Papier-Deck schon gibt)
+  kopieren=async d=>{const l=L[lang],b=$("cpp");b.disabled=true;
+    try{const [r,j]=await post("/api/deck/kopieren",{deck:d.id});
+      if(r.status===409||j.ok){syncState(false,r.status===409?l.kopDa:l.kopOk,false,"item");$("syncB").disabled=false;
+        try{localStorage.setItem("modus","papier")}catch(e){}setDeck("papier",(j&&j.id)||d.id);
+        setTimeout(()=>{location.hash="#deck";location.reload()},1200)}
+      else{syncState(false,l.kopErr,true,"item");$("syncB").disabled=false;b.disabled=false}
+    }catch(e){syncState(false,T[lang].tot,true,"item");$("syncB").disabled=false;b.disabled=false}};
+}
+  if(!APP)neuBauen=render;
+  $("sel").onchange=e=>{cur=+e.target.value;setDeck(modus,LIST()[cur].id);render()};
+  $("rq").oninput=()=>railDraw();
+  $("rs").onchange=()=>{try{localStorage.setItem("railSort",$("rs").value)}catch(e){}railDraw()};
+  $("lang").onclick=()=>{lang=lang==="de"?"en":"de";try{localStorage.setItem("sprache",lang)}catch(e){}render();relabel();emit("lang",lang)};
+  render();started=true;lastEmit=LIST()[cur]?.id??null;
+  // nach Speichern: Editor wieder auf (einmalig)
+  if(APP)try{const w=sessionStorage.getItem("editorWieder");sessionStorage.removeItem("editorWieder");const d=w&&LIST().find(x=>x.id===w);if(d)openEditor(d)}catch(e){}
+  // Aktionsleiste klebt direkt unter der Reiterleiste: deren Hoehe als --nav-h (ohne Reiter 0)
+  const navH=()=>document.documentElement.style.setProperty("--nav-h",($("nav").hidden?0:$("nav").offsetHeight)+"px");
+  navH();addEventListener("resize",navH);
+  // Reiterleiste bekommt erst beim Mitlaufen eine Flaeche
+  addEventListener("scroll",()=>$("nav").classList.toggle("stuck",scrollY>0&&$("nav").getBoundingClientRect().top<=0),{passive:true});
+}
+// erst nach den ui\*.js starten: Einhaenge sind dann angemeldet
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+</script>
+<script src="ui/papiertexte.js"></script>
+<script src="ui/papier.js"></script>
+<script src="ui/gegner.js"></script>
+<script src="ui/matches.js"></script>
+<script src="ui/papiermatches.js"></script>
+<script src="ui/papiersammlung.js"></script>
+<script src="ui/plan-karten.js"></script>
+<script src="ui/statistik.js"></script>
+<script src="ui/verlauf.js"></script>
+<script src="ui/editor.js"></script>
+<script src="ui/neudeck.js"></script>
+<script src="ui/kartenbrowser.js"></script>
+<script src="ui/deckstand.js"></script>
+<script src="ui/umbenennen.js"></script>
+<script src="ui/loeschen.js"></script>
+<script src="ui/plan-rechner.js"></script>
+<script src="ui/sync.js"></script>
+<script src="ui/deck-aktionen.js"></script>
+<script src="ui/forge.js"></script>
+<!-- VARIANTE-JS-BEGIN mix -->
+<script>
+/* Frontend-Mix: (1) Hell/Dunkel-Umschalter, nur "light"/"dark" in localStorage (dm-theme), sonst Systemeinstellung.
+   (2) Tasten: / sucht, Pfeil hoch/runter in der Deckleiste, 1-5 Reiter. (3) Mana-Band: Farben des gewaehlten Decks an die Deckleiste. Keine Daten, nur vorhandene Knoepfe. */
+(function(){
+  var root=document.documentElement,K="dm-theme",deL=function(){return (root.lang||"en")==="de";};
+  var mq=window.matchMedia?window.matchMedia("(prefers-color-scheme: light)"):null;
+  function sys(){return mq&&mq.matches?"light":"dark";}
+  function lies(){try{var v=localStorage.getItem(K);return v==="light"||v==="dark"?v:"";}catch(e){return "";}}
+  function aktuell(){return lies()||sys();}
+  // 1.16.0: Knopf nur mit Icon (Mond = zu Dunkel, Sonne = zu Hell), Name per aria-label und title
+  var b=document.createElement("button");b.type="button";b.className="lang";b.id="thBtn";
+  function beschrifte(){var hell=aktuell()==="light",de=deL(),t=hell?(de?"Dunklen Modus einschalten":"Switch to dark mode"):(de?"Hellen Modus einschalten":"Switch to light mode");
+    root.classList.toggle("c-logo-inv",aktuell()!==sys());
+    b.replaceChildren(nodeOf(ico(hell?"moon":"sun")));
+    b.setAttribute("aria-label",t);b.title=t;}
+  b.addEventListener("click",function(){var v=aktuell()==="light"?"dark":"light";root.setAttribute("data-theme",v);try{localStorage.setItem(K,v);}catch(e){}beschrifte();});
+  var hact=document.querySelector(".hact"),sync=document.getElementById("sync");
+  if(lies())root.setAttribute("data-theme",lies());
+  if(hact)hact.insertBefore(b,sync||hact.firstChild);
+  if(mq&&mq.addEventListener)mq.addEventListener("change",beschrifte);
+
+  // Tastenhilfe steht in der Fusszeile (1.16.0), nicht mehr schwebend ueber dem Inhalt
+  var h=document.createElement("span");h.className="tastenhilfe";h.setAttribute("aria-hidden","true");(document.querySelector("footer")||document.body).appendChild(h);
+  function hilfe(){h.textContent=deL()?"/ Suche · ↑↓ Deck (in der Liste) · 1-5 Reiter":"/ search · ↑↓ deck (in list) · 1-5 tab";}
+  hilfe();beschrifte();
+  new MutationObserver(function(){hilfe();beschrifte();}).observe(root,{attributes:true,attributeFilter:["lang"]});
+
+  function tippt(e){var t=e.target;return t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable);}
+  document.addEventListener("keydown",function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey||tippt(e)||document.querySelector("dialog[open]"))return;
+    if(e.key==="/"){var q=document.getElementById("rq");if(q&&q.offsetParent){e.preventDefault();q.focus();}return;}
+    if(e.key>="1"&&e.key<="5"){var tabs=[].filter.call(document.querySelectorAll("#nav button"),function(x){return x.offsetParent;});if(tabs[+e.key-1])tabs[+e.key-1].click();return;}
+    if((e.key==="ArrowDown"||e.key==="ArrowUp")&&e.target.closest&&e.target.closest("#rail")){
+      var rb=[].slice.call(document.querySelectorAll("#rail .rb"));if(!rb.length)return;
+      var i=rb.findIndex(function(x){return x.getAttribute("aria-current")==="true";});
+      var n=Math.max(0,Math.min(rb.length-1,i+(e.key==="ArrowDown"?1:-1)));
+      e.preventDefault();rb[n].click();  /* waehle() setzt den Fokus selbst zurueck in die Deckleiste */
+    }
+  });
+
+  var out=document.getElementById("out"),rail=document.getElementById("rail");
+  function band(){if(!rail||!out)return;var s=out.querySelector(".band"),m=s&&(s.getAttribute("style")||"").match(/background:s*([^;]+)/),v=m&&m[1];if(v)rail.style.setProperty("--bandx",v);else rail.style.removeProperty("--bandx");}
+  if(out){new MutationObserver(band).observe(out,{childList:true});band();}
+})();
+</script>
+<!-- VARIANTE-JS-ENDE -->
+</body>
+</html>

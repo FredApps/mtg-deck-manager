@@ -1,0 +1,4 @@
+{"object":"list","not_found":[{"name":"Gone"}],"data":[
+{"name":"Old Card","set":"m19","collector_number":"5","rarity":"rare","cmc":2.0,"colors":["B"],"type_line":"Creature - Zombie","prices":{"eur":"3.50"},"legalities":{"standard":"not_legal","pioneer":"legal"}},
+{"name":"Rebal","set":"y22","collector_number":"7","rarity":"rare","cmc":3.0,"colors":["G"],"type_line":"Creature - Elf","prices":{"eur":"0.70"},"legalities":{"standard":"not_legal","pioneer":"not_legal"}}
+]}

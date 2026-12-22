@@ -1,0 +1,17 @@
+# Format: Standard
+# Meta: Mono-Green Landfall, MTG Arena Zone (02.09.2026)
+Deck
+4 Sazh's Chocobo
+4 Llanowar Elves
+2 Keen-Eyed Curator
+2 Surrak, Elusive Hunter
+4 Mightform Harmonizer
+4 Icetill Explorer
+3 Esper Origins
+3 Meltstrider's Resolve
+4 Earthbender Ascension
+3 Sapling Nursery
+16 Forest
+4 Fabled Passage
+4 Escape Tunnel
+3 Ba Sing Se
