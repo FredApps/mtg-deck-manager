@@ -93,6 +93,30 @@ class Routen(unittest.TestCase):
                      ("/api/analyse", {"text": "4 Island", "modus": "x"}), ("/api/analyse", {})):  # fmt: skip
             self.assertEqual(self.req("POST", p, b)[0], 400, (p, b))
 
+    def test_deck_name_und_menge_400(self):
+        """Name als null, Zahl, Liste oder fremde Schrift und Anzahl mit 5000 Stellen: 400, nichts geschrieben."""
+        ordner = [Path(app.HERE) / "decks", Path(app.HERE) / "decks" / "papier"]
+
+        def stand():
+            return [sorted(p.name for p in o.glob("*")) for o in ordner]
+
+        vorher = stand()
+        for modus in ("arena", "papier"):
+            for name in (None, 5, ["x"], "Колода"):
+                code, raw = self.req("POST", "/api/deck", {"modus": modus, "name": name, "format": "Standard", "text": "4 Opt"})
+                self.assertEqual(code, 400, (modus, name, raw[:80]))
+            code, raw = self.req("POST", "/api/deck", {"modus": modus, "name": "Gross", "format": "Standard", "text": "9" * 5000 + " Island\n4 Opt"})
+            self.assertEqual(code, 400, (modus, raw[:80]))
+        self.assertEqual(stand(), vorher)
+
+    def test_gegner_kein_500(self):
+        """gegner als Liste oder Objekt: 400 statt 500 und kein 'CRASH route' im Log (vorher TypeError)."""
+        with self.assertNoLogs(app.log, level="ERROR"):
+            for b in ({"deck": "@DECK", "erg": "S", "gegner": ["x"]}, {"deck": "@DECK", "erg": "S", "gegner": {"a": 1}}):
+                self.assertEqual(self.req("POST", "/api/match", b)[0], 400, b)
+            code, _ = self.req("POST", "/api/match/zuordnen", {"m": "0123456789abcdef", "deck": None, "gegner": ["x"]})
+            self.assertEqual(code, 400)
+
     def test_speichern_waehrend_sync_409(self):
         """Laeuft ein Sync (A.lock belegt), antworten Speichern/Wildcards sofort mit 409 statt minutenlang zu warten."""
         alt = routen.WARTEN

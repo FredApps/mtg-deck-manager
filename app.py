@@ -181,8 +181,12 @@ def deck_speichern(daten):
         return ok and ok2, teile + [list(x) for x in t2], did
     did = deck_id(daten.get("name", ""))
     fmt, roh = daten.get("format"), daten.get("text", "")
+    if not did and papierdecks.name_schrift(daten.get("name")):
+        return False, [["Deck", False, papierdecks.NAME_SCHRIFT]], None
     if not did or fmt not in FORMATE or not isinstance(roh, str) or not roh.strip():
         return False, [["Deck", False, "Name, Format und Liste nötig."]], None
+    if deckbau.menge_zu_gross(roh.splitlines()):
+        return False, [["Deck", False, deckbau.MENGE_ZU_GROSS]], None
     if not deckbau.parse_lines(roh.splitlines())[1]:  # nur "Deck" ohne Karten machte jeden Sync rot
         return False, [["Deck", False, "Keine Karten im Deck. / No cards in the deck."]], None
     ziel = os.path.join(HERE, "decks", did + ".txt")

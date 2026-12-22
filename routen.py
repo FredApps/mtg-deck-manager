@@ -93,7 +93,7 @@ def statisch(pfad: str):
 
 
 def _gegner_ok(g) -> bool:
-    return g is None or g in {a["id"] for a in meta.archetypen()}
+    return g is None or (isinstance(g, str) and g in {a["id"] for a in meta.archetypen()})
 
 
 # ---------- GET ----------

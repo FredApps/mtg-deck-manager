@@ -212,6 +212,24 @@ class OhneFormat(unittest.TestCase):
             self.assertEqual(dn.ohne_format(did), ("", did), did)
 
 
+class Schrift(unittest.TestCase):
+    """F-3-2/F-7-6: NFD und NFC geben dieselbe ID, Akzente werden Buchstaben, fremde Schrift wird gemeldet."""
+
+    def test_nfd_wie_nfc(self):
+        a = dn.bauen("Standard", "U", "B\u00f6se", "Control", False)
+        b = dn.bauen("Standard", "U", "Bo\u0308se", "Control", False)
+        self.assertEqual((a["ok"], a["id"]), (True, "Mono-Blue-Boese-Control"))
+        self.assertEqual(b["id"], a["id"])
+
+    def test_akzente(self):
+        r = dn.bauen("Standard", "U", "Pokémon", "Tempo", False)
+        self.assertEqual((r["ok"], r["id"], r["name"]), (True, "Mono-Blue-Pokemon-Tempo", "Mono-Blue Pokemon - Tempo"))
+
+    def test_fremde_schrift(self):
+        r = dn.bauen("Standard", "U", "Колода", "Tempo", False)
+        self.assertEqual((r["ok"], r["fehler"][0]["de"]), (False, dn.FEHLER["schrift"][0]))
+
+
 class Vorschlag(unittest.TestCase):
     def setUp(self):
         T.mkdir(exist_ok=True)

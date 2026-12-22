@@ -86,6 +86,22 @@ class PD(unittest.TestCase):
         self.assertEqual((c, r["id"]), (409, "k1"))
         self.assertEqual(pd.kopieren("nichtda")[0], 404)
 
+    def test_name_und_menge(self):
+        """Name als None, Zahl, Liste oder fremde Schrift, Anzahl mit 5000 Stellen: nie eine Datei."""
+        for n in (None, 5, ["x"]):
+            self.assertEqual(pd.deck_id(n), "", n)
+            self.assertIsNone(pd.speichern({"name": n, "format": "Modern", "text": "4 Opt"})[2], n)
+        self.assertFalse((pd.ORDNER / "None.txt").exists() or (pd.ORDNER / "5.txt").exists())
+        ok, teile, did = pd.speichern({"name": "Колода", "format": "Modern", "text": "4 Opt"})
+        self.assertEqual((ok, did, teile[0][2]), (False, None, pd.NAME_SCHRIFT))
+        self.assertEqual(pd.deck_id("Колода"), "")
+        self.assertEqual((pd.deck_id("Pokémon"), pd.deck_id("Bo\u0308se"), pd.deck_id("Böse")), ("Pokemon", "Boese", "Boese"))
+        gross = "9" * 5000 + " Island\n4 Opt"
+        self.assertEqual(pd.deckbau.parse_lines(gross.splitlines())[1], {"Opt": 4})  # kein ValueError mehr
+        ok, teile, did = pd.speichern({"name": "Gross", "format": "Modern", "text": gross})
+        self.assertEqual((ok, did, teile[0][2]), (False, None, pd.deckbau.MENGE_ZU_GROSS))
+        self.assertFalse((pd.ORDNER / "Gross.txt").exists())
+
     def test_selbsttest(self):
         pd.selbsttest()
 

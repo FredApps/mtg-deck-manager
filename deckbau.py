@@ -53,7 +53,7 @@ def parse_lines(lines, fmt="Standard"):
                 sec = "aus"  # Brawl kennt keinen Begleiter: nie in die Kommandozone zaehlen
             continue
         m = LINE.match(line)
-        if not m:
+        if not m or len(m.group(1)) > 6:  # int() ab 4301 Ziffern: ValueError (Python-Grenze), so eine Zeile zaehlt nicht
             continue
         n, name = int(m.group(1)), m.group(2)
         if sec == "aus":
@@ -64,6 +64,14 @@ def parse_lines(lines, fmt="Standard"):
         if m.group(3):
             suf.setdefault(name, (m.group(3).upper(), m.group(4)))
     return fmt, main, side, suf
+
+
+MENGE_ZU_GROSS = "Anzahl zu groß: höchstens 6 Stellen je Kartenzeile."
+
+
+def menge_zu_gross(zeilen) -> bool:
+    """True, wenn eine Kartenzeile mehr als 6 Ziffern als Anzahl hat (parse_lines uebergeht sie)."""
+    return any(re.match(r"\s*\d{7,}[xX]?\s+\S", z) for z in zeilen)
 
 
 def _json(pfad):

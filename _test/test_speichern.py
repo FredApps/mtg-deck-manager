@@ -42,6 +42,17 @@ class Speichern(unittest.TestCase):
             self.assertIn("Keine Karten", teile[0][2])
         self.assertFalse((self.w / "decks" / "Leer.txt").exists())
 
+    def test_name_und_menge(self):
+        """Name null, Zahl, Liste oder fremde Schrift, Anzahl mit 5000 Stellen: abgelehnt, keine Datei."""
+        for name in (None, 5, ["x"], "Колода"):
+            ok, teile, did = app.deck_speichern({"name": name, "format": "Standard", "text": "4 Opt\n"})
+            self.assertEqual((ok, did), (False, None), name)
+        self.assertEqual(teile[0][2], app.papierdecks.NAME_SCHRIFT)
+        self.assertEqual(list((self.w / "decks").iterdir()), [])
+        ok, teile, did = app.deck_speichern({"name": "Gross", "format": "Standard", "text": "9" * 5000 + " Island\n4 Opt\n"})
+        self.assertEqual((ok, did, teile[0][2]), (False, None, app.deckbau.MENGE_ZU_GROSS))
+        self.assertEqual(list((self.w / "decks").iterdir()), [])
+
     def test_speichern_konflikt_ueberschreiben(self):
         d = {"name": "Testdeck", "format": "Standard", "text": "4 Opt\n"}
         ok, _, did = app.deck_speichern(d)

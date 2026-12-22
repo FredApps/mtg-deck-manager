@@ -134,6 +134,9 @@ ok(mn == {"Sol Ring": 1, "Opt": 6, "Fire // Ice": 1, "Jace, the Mind Sculptor": 
 _, m2, _, _ = db.parse_lines(["4X Opt", "1 Sol Ring *F*", "1 Sol Ring *E*"])
 ok(m2 == {"Opt": 4, "Sol Ring": 2}, "Parser 4X, *F* ohne Set: " + str(m2))
 ok(su["Sol Ring"] == ("CMM", "400") and su["Opt"] == ("FDN", "512"), "A18 Suffix: " + str(su))
+# F-7-1: Anzahl mit mehr als 6 Stellen: Zeile uebergangen, kein ValueError (int() ab 4301 Ziffern)
+_, m3, _, _ = db.parse_lines(["9" * 5000 + " Island", "4 Opt", "12345678 Opt"])
+ok(m3 == {"Opt": 4} and db.menge_zu_gross(["9" * 5000 + " Island"]) and not db.menge_zu_gross(["4 Opt", "123456 Opt"]), "grosse Menge: " + str(m3))
 # A2: Cache folgt der Aenderung der Kartendatei (mtime); injizierte Testdaten bleiben
 p = os.path.join(T, "out", "karten_Standard.json")
 db.P = lambda *a: os.path.join(T, *a)
