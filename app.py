@@ -192,10 +192,7 @@ def deck_speichern(daten):
         return False, [["Deck", False, f"Ein Deck „{did}“ gibt es schon. Anderen Namen wählen."]], None
     verlauf.sichern(did)  # alte Fassung merken, bevor sie ueberschrieben wird
     zeilen = [z for z in roh.splitlines() if not re.match(r"\s*#\s*Format:", z, re.I)]
-    tmp = ziel + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(f"# Format: {fmt}\n" + "\n".join(zeilen).strip() + "\n")
-    os.replace(tmp, ziel)
+    atomar.schreiben(ziel, f"# Format: {fmt}\n" + "\n".join(zeilen).strip() + "\n")
     log.info("deck gespeichert %s", did)
     rc, out = run(PY + ["deckbau.py", did])
     # 0 = ok, 3 = nur Wildcards reichen nicht (gespeichert, Seite zeigt Bedarf); 1/2 = Regelfehler/Daten fehlen

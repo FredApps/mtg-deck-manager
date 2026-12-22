@@ -4,10 +4,12 @@ Alles in einem Temp-Ordner unter _test/speichern. Start: python -I _test/test_sp
 
 import json
 import logging
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 T = Path(__file__).resolve().parent / "speichern"
 sys.path.insert(0, str(T.parent.parent))
@@ -60,6 +62,22 @@ class Speichern(unittest.TestCase):
         self.assertEqual(len(alt), 1)
         self.assertIn("Opt", alt[0].read_text(encoding="utf-8"))
         self.assertFalse(list((self.w / "decks").glob("*.tmp")))  # atomar: kein Rest
+
+    def test_gesperrte_datei_speichert_trotzdem(self):
+        """F-1-1: kurz gesperrte Deckdatei (Windows) -> Speichern gelingt, kein .tmp-Rest."""
+        echt, n = os.replace, [0]
+
+        def gesperrt(a, b):
+            if str(b).endswith(".txt") and n[0] == 0:
+                n[0] += 1
+                raise PermissionError("gesperrt")
+            return echt(a, b)
+
+        with mock.patch("os.replace", gesperrt):
+            ok, _, did = app.deck_speichern({"name": "Gesperrt", "format": "Standard", "text": "4 Opt\n"})
+        self.assertEqual((ok, did, n[0]), (True, "Gesperrt", 1))
+        self.assertEqual((self.w / "decks" / "Gesperrt.txt").read_text(encoding="utf-8"), "# Format: Standard\n4 Opt\n")
+        self.assertFalse(list((self.w / "decks").glob("*.tmp")))
 
     def test_stand_zweites_fenster(self):
         d = {"name": "Testdeck", "format": "Standard", "text": "4 Opt\n"}

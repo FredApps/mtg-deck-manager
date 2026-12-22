@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER.parent))
@@ -36,7 +37,9 @@ class Basis(unittest.TestCase):
             self.befehle.append(cmd)
             if cmd[0] == "scp" and Path(cmd[-1]).name.startswith("von-"):  # Sammlung holen
                 for e in ("json", "txt", "csv"):
-                    (Path(cmd[-1]) / f"mtga_collection.{e}").write_text("neu", encoding="utf-8")
+                    (Path(cmd[-1]) / f"mtga_collection.{e}").write_text(
+                        '{"cards": []}' if e == "json" else "neu", encoding="utf-8"
+                    )
             return 0, ""
 
         app.run = run
@@ -90,7 +93,7 @@ class Sync(Basis):
         self.assertTrue(ok)
         self.assertEqual(self.befehle[0][-1], "laptop2:C:/MTG/export/")
         self.assertEqual(self.befehle[1][:1] + self.befehle[1][-2:], ["ssh", "laptop2", r"cd /d C:\MTG\export && py\python.exe -I mtga_export.py"])
-        self.assertEqual((self.t / "out" / "mtga_collection.json").read_text(encoding="utf-8"), "neu")
+        self.assertEqual(json.loads((self.t / "out" / "mtga_collection.json").read_text(encoding="utf-8")), {"cards": []})
         self.assertEqual(pcs.stand(str(self.t))["pc"], "laptop2")
 
     def test_neuester_sync_gewinnt(self):
@@ -129,6 +132,103 @@ class Sync(Basis):
         self.assertEqual([p["name"] for p in d["pcs"]], ["laptop2"])
         self.assertNotIn("host", d["pcs"][0])  # Host und Ordner bleiben im Server
         self.assertEqual(routen.p_bauen_pc({"pc": "x;y"})[0], 400)
+
+
+class Schutz(Basis):
+    """F-8-1, F-8-4, F-7-5, F-1-1: eigene Dateien bleiben, Sicherungen bleiben, falsches Format wird abgelehnt."""
+
+    def anker(self, lieferung):
+        """anker_zurueck mit gefaelschtem scp: schreibt lieferung, None = scp schlaegt fehl."""
+        tmp = self.t / "out" / "von-go"
+        tmp.mkdir(parents=True, exist_ok=True)
+
+        def run(cmd, timeout=60):
+            if lieferung is None:
+                return 1, "kein Zugriff"
+            Path(cmd[-1]).write_text(lieferung, encoding="utf-8")
+            return 0, ""
+
+        pcs.anker_zurueck(str(self.t), str(tmp), run, [], "C:/MTG/export", "go")
+
+    def test_anker_eigene_datei_bleibt(self):
+        (self.t / "anchors.json").write_text(json.dumps(["Eigen:3"]), encoding="utf-8")
+        self.anker(json.dumps(["Fremd:4"]))
+        self.assertEqual(json.loads((self.t / "anchors.json").read_text(encoding="utf-8")), ["Eigen:3"])
+
+    def test_anker_fehlt_dann_von_go(self):
+        self.anker(json.dumps(["Fremd:4"]))
+        self.assertEqual(json.loads((self.t / "anchors.json").read_text(encoding="utf-8")), ["Fremd:4"])
+
+    def test_anker_scp_fehlt(self):
+        self.anker(None)
+        self.assertFalse((self.t / "anchors.json").exists())
+        (self.t / "anchors.json").write_text(json.dumps(["Eigen:3"]), encoding="utf-8")
+        self.anker(None)
+        self.assertEqual(json.loads((self.t / "anchors.json").read_text(encoding="utf-8")), ["Eigen:3"])
+
+    def test_falsches_format_bleibt_alt(self):
+        """F-7-5: Sammlung ohne Liste "cards" wird abgelehnt, die alte Datei bleibt, kein Vermerk."""
+        self.liste([LAPTOP])
+        alt = json.dumps({"cards": [{"name": "Alt", "count": 1}]})
+        (self.t / "out" / "mtga_collection.json").write_text(alt, encoding="utf-8")
+
+        def run(cmd, timeout=60):
+            if cmd[0] == "scp" and Path(cmd[-1]).name.startswith("von-"):
+                for e in ("json", "txt", "csv"):
+                    inhalt = "[]" if e == "json" else "neu"
+                    (Path(cmd[-1]) / f"mtga_collection.{e}").write_text(inhalt, encoding="utf-8")
+            return 0, ""
+
+        app.run = run
+        ok, msg = app.sammlung("laptop2")
+        self.assertFalse(ok)
+        self.assertIn("laptop2", msg)
+        self.assertEqual((self.t / "out" / "mtga_collection.json").read_text(encoding="utf-8"), alt)
+        self.assertIsNone(pcs.stand(str(self.t)))
+
+    def test_zweiter_fehllauf_nimmt_alt_nicht_weg(self):
+        """F-8-4: Ruecknahme unvollstaendig -> .alt bleibt; der naechste Sync legt eine neue Sicherung an."""
+        src, out = self.t / "src", self.t / "out"
+        src.mkdir()
+        (out / "mtga_collection.json").write_text("O1", encoding="utf-8")
+        (out / "mtga_collection.csv").write_text("C1", encoding="utf-8")
+        quellen = [str(src / "mtga_collection.json"), str(src / "mtga_collection.csv")]
+        for name, inhalt in (("json", "N1"), ("csv", "C2")):
+            (src / f"mtga_collection.{name}").write_text(inhalt, encoding="utf-8")
+        echt, aufrufe = os.replace, []
+
+        def gesperrt(a, b):
+            aufrufe.append(b)
+            if len(aufrufe) >= 2:  # zweite Datei und Ruecknahme der ersten schlagen fehl
+                raise PermissionError("gesperrt")
+            return echt(a, b)
+
+        with mock.patch("os.replace", gesperrt):
+            fehler = pcs.ersetzen(str(out), quellen)
+        self.assertIn("csv", fehler)
+        self.assertEqual((out / "mtga_collection.json").read_text(encoding="utf-8"), "N1")
+        self.assertEqual((out / "mtga_collection.json.alt").read_text(encoding="utf-8"), "O1")
+        for name, inhalt in (("json", "N2"), ("csv", "C3")):
+            (src / f"mtga_collection.{name}").write_text(inhalt, encoding="utf-8")
+        self.assertEqual(pcs.ersetzen(str(out), quellen), "")
+        self.assertEqual((out / "mtga_collection.json").read_text(encoding="utf-8"), "N2")
+        self.assertEqual(sorted(p.name for p in out.glob("*.alt*")), ["mtga_collection.json.alt"])
+        self.assertEqual((out / "mtga_collection.json.alt").read_text(encoding="utf-8"), "O1")
+
+    def test_vermerken_gesperrt(self):
+        """F-1-1: sync_stand.json kurz gesperrt -> Vermerk wird trotzdem geschrieben, kein .tmp-Rest."""
+        echt, n = os.replace, [0]
+
+        def gesperrt(a, b):
+            if str(b).endswith("sync_stand.json") and n[0] == 0:
+                n[0] += 1
+                raise PermissionError("gesperrt")
+            return echt(a, b)
+
+        with mock.patch("os.replace", gesperrt):
+            pcs.vermerken(str(self.t), "laptop2")
+        self.assertEqual((n[0], pcs.stand(str(self.t))["pc"]), (1, "laptop2"))
+        self.assertEqual(list((self.t / "out").glob("*.tmp")), [])
 
 
 class Installation(unittest.TestCase):

@@ -5,6 +5,7 @@ Start: python -I _test\\test_arenadecks.py
 
 import datetime
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -12,6 +13,7 @@ import threading
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app  # noqa: E402  (bindet routen.A; wird unten durch ein Fake ersetzt)
@@ -289,6 +291,22 @@ class Deckdatei(Basis):
         self.assertEqual((fmt, sum(main.values()), side), ("Gladiator", 99, {"Sol Ring": 1}))  # Commander-Abschnitt
         self.assertTrue((self.decks() / "Mein-Brawl.txt").read_text(encoding="utf-8").startswith("# Format: Gladiator\n# Aus Arena geholt am 2026-12-04\nCommander\n1 Sol Ring (CMM) 1\n\nDeck\n"))
         self.assertEqual(list(self.decks().glob("*.tmp")), [])  # atomar, kein Rest
+
+    def test_gesperrte_datei_speichert_trotzdem(self):
+        """F-1-1: Zieldatei kurz gesperrt (Windows) -> Deck wird trotzdem geschrieben, kein .tmp-Rest."""
+        self.log(hook({"s": inhalt([(1, 4), (5, 2), (2, 54)])}, {"s": summary("s", "Gesperrt Deck")}))
+        echt, n = os.replace, [0]
+
+        def gesperrt(a, b):
+            if str(b).endswith(".txt") and n[0] == 0:
+                n[0] += 1
+                raise PermissionError("gesperrt")
+            return echt(a, b)
+
+        with mock.patch("os.replace", gesperrt):
+            r = self.holen()
+        self.assertEqual((n[0], [g["id"] for g in r["geholt"]]), (1, ["Gesperrt-Deck"]))
+        self.assertEqual(list(self.decks().glob("*.tmp")), [])
 
     def test_historicbrawl_wird_brawl(self):
         """Arena-HistoricBrawl -> Format Brawl; Kommandeur nur in der Kommandozone, kein Begleiter, kein Sideboard."""

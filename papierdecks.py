@@ -9,6 +9,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+import atomar
 import deckbau
 import papierdb
 import papierregeln
@@ -67,9 +68,7 @@ def _schreiben(did: str, fmt: str, roh: str) -> None:
     zeilen = [z for z in roh.splitlines() if not FMT_ZEILE.match(z)]
     ORDNER.mkdir(parents=True, exist_ok=True)
     ziel = ORDNER / f"{did}.txt"
-    tmp = ziel.with_name(ziel.name + ".tmp")
-    tmp.write_text(f"# Format: {fmt}\n" + "\n".join(zeilen).strip() + "\n", encoding="utf-8")
-    tmp.replace(ziel)
+    atomar.schreiben(ziel, f"# Format: {fmt}\n" + "\n".join(zeilen).strip() + "\n")
 
 
 def _nachladen(text: str) -> None:

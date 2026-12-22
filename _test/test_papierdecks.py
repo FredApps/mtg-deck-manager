@@ -1,9 +1,11 @@
 """v1.0.0 Test papierdecks.py in Wegwerf-Ordnern (Speichern, Kopieren, Regelfehler, Verlauf): python -I _test\test_papierdecks.py"""
 
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER.parent))
@@ -85,6 +87,22 @@ class PD(unittest.TestCase):
         c, r = pd.kopieren("k1")
         self.assertEqual((c, r["id"]), (409, "k1"))
         self.assertEqual(pd.kopieren("nichtda")[0], 404)
+
+    def test_gesperrte_datei_speichert_trotzdem(self):
+        """F-1-1: Zieldatei kurz gesperrt (Windows) -> Papier-Deck wird trotzdem geschrieben, kein .tmp-Rest."""
+        echt, n = os.replace, [0]
+
+        def gesperrt(a, b):
+            if str(b).endswith(".txt") and n[0] == 0:
+                n[0] += 1
+                raise PermissionError("gesperrt")
+            return echt(a, b)
+
+        with mock.patch("os.replace", gesperrt):
+            ok, _, did = pd.speichern({"name": "Gesperrt Papier", "format": "Modern", "text": "4 Opt"})
+        self.assertEqual((ok, did, n[0]), (True, "Gesperrt-Papier", 1))
+        self.assertTrue((pd.ORDNER / "Gesperrt-Papier.txt").read_text(encoding="utf-8").startswith("# Format: Modern\n"))
+        self.assertEqual(list(pd.ORDNER.glob("*.tmp")), [])
 
     def test_selbsttest(self):
         pd.selbsttest()

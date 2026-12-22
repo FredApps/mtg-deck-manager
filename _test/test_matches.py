@@ -173,6 +173,19 @@ class Matches(unittest.TestCase):
         s = [x for x in matches.offen()["offen"] if x["m"] == "b" * 16][0]
         self.assertEqual((s["ev"], s["sp"], s["g_karten"]), ("", "", ["Blau Karte 1"]))
 
+    def test_zugeordnet_steht_nicht_mehr_offen(self):
+        """F-2-4: Match steht schon im Deck und noch offen (Absturz dazwischen): nie doppelt zaehlen."""
+        m = "d" * 16
+        eintrag = {"m": m, "datum": "2026-12-01", "erg": "S", "sp": "1-0", "ev": "", "g_vorschlag": "?"}
+        log_eintrag = ["2026-12-01", "S", {"g": "farben:UG", "q": "log", "m": m}]
+        ergebnisse.DATEI.write_text(json.dumps({"Fake-Rot": [log_eintrag]}), encoding="utf-8")
+        ergebnisse.OFFEN.write_text(json.dumps({"offen": [eintrag], "gesehen": [m]}), encoding="utf-8")
+        self.assertNotIn(m, [x["m"] for x in matches.offen()["offen"]])
+        self.assertFalse(matches.zuordnen(m, "Fake-Rot", None))
+        matches.einlesen_lokal()
+        self.assertNotIn(m, [x["m"] for x in ergebnisse.offen_lesen_roh()["offen"]])
+        self.assertEqual(sum(1 for x in ergebnisse.lesen()["Fake-Rot"] if x[2].get("m") == m), 1)
+
     def test_fifo(self):
         gesehen = [f"{i:016x}" for i in range(2100)]
         with ergebnisse.LOCK:

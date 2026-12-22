@@ -17,6 +17,7 @@ import os
 import re
 import sqlite3
 
+import atomar
 import decknamen
 import deckloeschen
 import ergebnisse
@@ -424,9 +425,7 @@ def importieren(keys, alte_in_papierkorb: bool = False, heute=None) -> dict:
         if text is None:
             ueber.append({"name": d["name"], "grund": _grund("leer")})
             continue
-        tmp = ziel.with_name(ziel.name + ".tmp")
-        tmp.write_text(text, encoding="utf-8")
-        os.replace(tmp, ziel)
+        atomar.schreiben(ziel, text)
         geholt.append({"id": d["vorschlag_id"], "name": d["name"], "unbekannt": d["unbekannt"]})
     ueber += [{"name": "", "grund": _grund("fehlt")} for _ in range(fehlt)]
     unbekannt = sum(g["unbekannt"] for g in geholt)
